@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">蓝牙翻页器</string>
+
+    <!-- Main screen -->
+    <string name="status_disconnected">未连接</string>
+    <string name="status_ready">准备连接</string>
+    <string name="status_connecting">正在连接…</string>
+    <string name="status_connected">已连接</string>
+    <string name="btn_select_device">选择设备</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_disconnect">断开连接</string>
+    <string name="feedback_next_page">▶ 下一页</string>
+    <string name="feedback_prev_page">◀ 上一页</string>
+
+    <!-- Device picker / connect page -->
+    <string name="connect_title">选择设备</string>
+    <string name="paired">已配对</string>
+    <string name="scan_devices">扫描新设备</string>
+    <string name="rescan">重新扫描</string>
+    <string name="scanning">正在扫描…</string>
+    <string name="scan_complete">扫描完成</string>
+    <string name="no_devices_found">未找到设备\n点击「重新扫描」搜索附近设备</string>
+    <string name="cancel">取消</string>
+    <string name="connection_failed">连接失败</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">蓝牙翻页服务</string>
+    <string name="notification_channel_description">翻页器运行时显示通知</string>
+    <string name="notification_idle">翻页器待机中</string>
+    <string name="notification_ready">准备连接</string>
+    <string name="notification_connecting">正在连接…</string>
+    <string name="notification_connected">已连接到 %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_buttons">按键映射</string>
+    <string name="settings_flip_buttons">交换音量键方向</string>
+    <string name="settings_flip_buttons_hint">开启后：音量+＝上一页，音量-＝下一页</string>
+    <string name="settings_arrow_keys">使用方向键</string>
+    <string name="settings_arrow_keys_hint">发送左右方向键代替 Page Up/Down（部分阅读器需要）</string>
+    <string name="settings_section_feedback">反馈</string>
+    <string name="settings_vibration">按键振动</string>
+    <string name="settings_section_device">设备</string>
+    <string name="last_device_format">上次连接：%1$s</string>
+    <string name="no_paired_device">暂无已配对设备</string>
+    <string name="settings_forget_device">忘记设备</string>
+    <string name="device_forgotten">已忘记设备</string>
+    <string name="settings_section_about">关于</string>
+    <string name="version_format">版本 %1$s</string>
+    <string name="settings_reset_all">重置所有设置</string>
+    <string name="settings_reset_confirm">将重置所有偏好设置并忘记已配对的设备，是否继续？</string>
+    <string name="settings_reset_done">所有设置已重置</string>
+    <string name="about_description">将手机变成蓝牙翻页器，通过音量键控制平板翻页。\n\n使用方法：\n1. 点击「选择设备」，选择你的平板\n2. 按音量键即可翻页</string>
+
+    <!-- Lock screen -->
+    <string name="btn_lock_screen">锁定屏幕</string>
+    <string name="screen_locked">屏幕已锁定</string>
+    <string name="slide_to_unlock">滑动解锁  »</string>
+
+    <!-- Permissions -->
+    <string name="permissions_required">需要蓝牙权限才能使用翻页功能</string>
+</resources>

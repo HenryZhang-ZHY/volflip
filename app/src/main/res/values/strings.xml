@@ -1,0 +1,62 @@
+<resources>
+    <string name="app_name">VolFlip</string>
+
+    <!-- Main screen -->
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_ready">Ready to connect</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Connected</string>
+    <string name="btn_select_device">Select Device</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_disconnect">Disconnect</string>
+    <string name="feedback_next_page">▶ Next Page</string>
+    <string name="feedback_prev_page">◀ Previous Page</string>
+
+    <!-- Device picker / connect page -->
+    <string name="connect_title">Select Device</string>
+    <string name="paired">Paired</string>
+    <string name="scan_devices">Scan for new devices</string>
+    <string name="rescan">Rescan</string>
+    <string name="scanning">Scanning…</string>
+    <string name="scan_complete">Scan complete</string>
+    <string name="no_devices_found">No devices found.\nTap \"Rescan\" to search again.</string>
+    <string name="cancel">Cancel</string>
+    <string name="connection_failed">Connection failed</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">VolFlip Service</string>
+    <string name="notification_channel_description">Shows a notification while the pager is active</string>
+    <string name="notification_idle">Pager is on standby</string>
+    <string name="notification_ready">Ready to connect</string>
+    <string name="notification_connecting">Connecting…</string>
+    <string name="notification_connected">Connected to %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_buttons">Button Mapping</string>
+    <string name="settings_flip_buttons">Flip volume buttons</string>
+    <string name="settings_flip_buttons_hint">When on: Vol+ = previous page, Vol- = next page</string>
+    <string name="settings_arrow_keys">Use arrow keys</string>
+    <string name="settings_arrow_keys_hint">Send Left/Right arrow instead of Page Up/Down (some readers need this)</string>
+    <string name="settings_section_feedback">Feedback</string>
+    <string name="settings_vibration">Vibrate on key press</string>
+    <string name="settings_section_device">Device</string>
+    <string name="last_device_format">Last connected: %1$s</string>
+    <string name="no_paired_device">No paired device</string>
+    <string name="settings_forget_device">Forget device</string>
+    <string name="device_forgotten">Device forgotten</string>
+    <string name="settings_section_about">About</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="settings_reset_all">Reset All Settings</string>
+    <string name="settings_reset_confirm">This will reset all preferences to defaults and forget the paired device. Continue?</string>
+    <string name="settings_reset_done">All settings have been reset</string>
+    <string name="about_description">Turn your phone into a Bluetooth page-turner remote. Use volume buttons to turn pages on your tablet.\n\nHow to use:\n1. Tap "Select Device" and pick your tablet\n2. Press volume buttons to turn pages</string>
+
+    <!-- Lock screen -->
+    <string name="btn_lock_screen">Lock Screen</string>
+    <string name="screen_locked">Screen Locked</string>
+    <string name="slide_to_unlock">Slide to unlock  »</string>
+
+    <!-- Permissions -->
+    <string name="permissions_required">Bluetooth permissions are required for the pager to work</string>
+</resources>
