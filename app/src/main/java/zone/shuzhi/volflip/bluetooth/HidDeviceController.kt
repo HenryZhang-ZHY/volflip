@@ -23,7 +23,7 @@ class HidDeviceController(
         appContext.getSystemService(BluetoothManager::class.java)?.adapter
 
     private var hidDevice: BluetoothHidDevice? = null
-    private var connectedDevice: BluetoothDevice? = null
+    private var hostDevice: BluetoothDevice? = null
     private var pendingAddress: String? = null
     private var registered = false
 
@@ -59,20 +59,20 @@ class HidDeviceController(
 
     fun disconnect(): Boolean {
         pendingAddress = null
-        val device = connectedDevice ?: return true
+        val device = hostDevice ?: return true
         return hidDevice?.disconnect(device) == true
     }
 
     fun sendReport(report: ByteArray): Boolean {
-        val device = connectedDevice ?: return false
+        val device = hostDevice ?: return false
         val hid = hidDevice ?: return false
         return registered && hid.sendReport(device, HidKeyboardReport.REPORT_ID, report)
     }
 
     fun close() {
         pendingAddress = null
-        connectedDevice?.let { hidDevice?.disconnect(it) }
-        connectedDevice = null
+        hostDevice?.let { hidDevice?.disconnect(it) }
+        hostDevice = null
         if (registered) hidDevice?.unregisterApp()
         registered = false
         hidDevice?.let { adapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, it) }
@@ -86,6 +86,7 @@ class HidDeviceController(
         val host = target.toHostDevice()
         onEvent(ConnectionEvent.ConnectRequested(host))
         val accepted = hidDevice?.connect(target) == true
+        if (accepted) hostDevice = target
         if (!accepted) onEvent(ConnectionEvent.ConnectionFailed("connection_rejected"))
         return accepted
     }
@@ -109,7 +110,7 @@ class HidDeviceController(
 
         override fun onServiceDisconnected(profile: Int) {
             registered = false
-            connectedDevice = null
+            hostDevice = null
             hidDevice = null
             onEvent(ConnectionEvent.ProfileLost)
         }
@@ -119,7 +120,7 @@ class HidDeviceController(
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, isRegistered: Boolean) {
             registered = isRegistered
             if (!isRegistered) {
-                connectedDevice = null
+                hostDevice = null
                 onEvent(ConnectionEvent.ProfileLost)
                 return
             }
@@ -131,13 +132,13 @@ class HidDeviceController(
             Log.d(TAG, "HID host ${device.address} changed to state $state")
             when (state) {
                 BluetoothProfile.STATE_CONNECTED -> {
-                    connectedDevice = device
+                    hostDevice = device
                     pendingAddress = null
                     onEvent(ConnectionEvent.HostConnected(device.toHostDevice()))
                 }
 
                 BluetoothProfile.STATE_DISCONNECTED -> {
-                    connectedDevice = null
+                    hostDevice = null
                     onEvent(ConnectionEvent.HostDisconnected)
                 }
             }

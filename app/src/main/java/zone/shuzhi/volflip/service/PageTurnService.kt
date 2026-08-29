@@ -43,6 +43,13 @@ class PageTurnService : Service() {
     private lateinit var settingsRepository: UserSettingsRepository
     private lateinit var controller: HidDeviceController
     private var settings = UserSettings()
+    private val connectionTimeout = Runnable {
+        if (PageTurnSession.state.value is ConnectionState.Connecting) {
+            PageTurnSession.dispatch(ConnectionEvent.ConnectionFailed("connection_timeout"))
+            controller.disconnect()
+            updateNotification(PageTurnSession.state.value)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -133,6 +140,16 @@ class PageTurnService : Service() {
     private fun handleConnectionEvent(event: ConnectionEvent) {
         PageTurnSession.dispatch(event)
         val state = PageTurnSession.state.value
+        if (event is ConnectionEvent.ConnectRequested) {
+            handler.removeCallbacks(connectionTimeout)
+            handler.postDelayed(connectionTimeout, CONNECTION_TIMEOUT_MILLIS)
+        } else if (event is ConnectionEvent.HostConnected ||
+            event == ConnectionEvent.HostDisconnected ||
+            event is ConnectionEvent.ConnectionFailed ||
+            event == ConnectionEvent.ProfileLost
+        ) {
+            handler.removeCallbacks(connectionTimeout)
+        }
         if (state is ConnectionState.Connected) {
             scope.launch { settingsRepository.rememberHost(state.host.address, state.host.name) }
         }
@@ -140,6 +157,10 @@ class PageTurnService : Service() {
             handler.removeCallbacksAndMessages(null)
             processCommands(keyQueue.clear())
         }
+        updateNotification(state)
+    }
+
+    private fun updateNotification(state: ConnectionState) {
         getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_ID, buildNotification(state))
     }
@@ -190,5 +211,6 @@ class PageTurnService : Service() {
 
         private const val CHANNEL_ID = "page_turn_session"
         private const val NOTIFICATION_ID = 41
+        private const val CONNECTION_TIMEOUT_MILLIS = 12_000L
     }
 }

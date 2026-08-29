@@ -64,4 +64,15 @@ class ConnectionReducerTest {
             ),
         )
     }
+
+    @Test
+    fun `connection failure leaves an actionable failed state`() {
+        assertEquals(
+            ConnectionState.Failed("connection_timeout"),
+            ConnectionReducer.reduce(
+                ConnectionState.Connecting(host),
+                ConnectionEvent.ConnectionFailed("connection_timeout"),
+            ),
+        )
+    }
 }
