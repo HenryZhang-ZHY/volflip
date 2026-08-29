@@ -183,15 +183,17 @@ class PageTurnService : Service() {
             Intent(this, PageTurnService::class.java).setAction(ACTION_DISCONNECT),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(content)
             .setContentIntent(contentIntent)
             .setOngoing(state is ConnectionState.Connected || state is ConnectionState.Connecting)
             .setOnlyAlertOnce(true)
-            .addAction(0, getString(R.string.btn_disconnect), disconnectIntent)
-            .build()
+        if (state is ConnectionState.Connected || state is ConnectionState.Connecting) {
+            builder.addAction(0, getString(R.string.btn_disconnect), disconnectIntent)
+        }
+        return builder.build()
     }
 
     private fun createNotificationChannel() {

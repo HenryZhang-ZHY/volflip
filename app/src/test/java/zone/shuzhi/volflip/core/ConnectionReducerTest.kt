@@ -75,4 +75,14 @@ class ConnectionReducerTest {
             ),
         )
     }
+
+    @Test
+    fun `late disconnect does not erase a connection failure`() {
+        val failed = ConnectionState.Failed("connection_timeout")
+
+        assertEquals(
+            failed,
+            ConnectionReducer.reduce(failed, ConnectionEvent.HostDisconnected),
+        )
+    }
 }

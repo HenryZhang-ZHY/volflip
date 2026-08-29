@@ -30,7 +30,8 @@ import zone.shuzhi.volflip.ui.theme.VolflipTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var settingsRepository: UserSettingsRepository
-    private var afterPermissionGranted: (() -> Unit)? = null
+    private var afterBluetoothPermissionGranted: (() -> Unit)? = null
+    private var afterNotificationPermission: (() -> Unit)? = null
     private var afterBluetoothEnabled: (() -> Unit)? = null
     private var reconnectAttempted = false
 
@@ -38,12 +39,24 @@ class MainActivity : ComponentActivity() {
         getSystemService(BluetoothManager::class.java)?.adapter
     }
 
-    private val permissionLauncher = registerForActivityResult(
+    private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
-        val action = afterPermissionGranted
-        afterPermissionGranted = null
-        if (grants.values.all { it }) action?.invoke()
+        val action = afterBluetoothPermissionGranted
+        afterBluetoothPermissionGranted = null
+        if (grants.values.all { it }) {
+            action?.invoke()
+        } else {
+            PageTurnSession.setUnavailable(zone.shuzhi.volflip.core.UnavailableReason.PERMISSION_REQUIRED)
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        val action = afterNotificationPermission
+        afterNotificationPermission = null
+        action?.invoke()
     }
 
     private val enableBluetoothLauncher = registerForActivityResult(
@@ -123,12 +136,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun withBluetoothReady(action: () -> Unit) {
-        val missing = requiredPermissions().filter { permission ->
+        val missing = bluetoothPermissions().filter { permission ->
             ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isNotEmpty()) {
-            afterPermissionGranted = { withBluetoothReady(action) }
-            permissionLauncher.launch(missing.toTypedArray())
+            afterBluetoothPermissionGranted = { withBluetoothReady(action) }
+            bluetoothPermissionLauncher.launch(missing.toTypedArray())
             return
         }
         if (bluetoothAdapter?.isEnabled != true) {
@@ -136,7 +149,7 @@ class MainActivity : ComponentActivity() {
             enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
             return
         }
-        action()
+        withOptionalNotificationPermission(action)
     }
 
     @Suppress("MissingPermission")
@@ -150,10 +163,19 @@ class MainActivity : ComponentActivity() {
         }
         .sortedBy { it.name.lowercase() }
 
-    private fun requiredPermissions(): List<String> = buildList {
+    private fun bluetoothPermissions(): List<String> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(Manifest.permission.BLUETOOTH_CONNECT)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private fun withOptionalNotificationPermission(action: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            afterNotificationPermission = action
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
         }
     }
 
@@ -165,7 +187,7 @@ class MainActivity : ComponentActivity() {
             reconnectAttempted = true
             val address = settings.lastHostAddress ?: return@launch
             if (!settings.autoReconnect || bluetoothAdapter?.isEnabled != true) return@launch
-            if (requiredPermissions().any {
+            if (bluetoothPermissions().any {
                     ContextCompat.checkSelfPermission(this@MainActivity, it) !=
                         PackageManager.PERMISSION_GRANTED
                 }

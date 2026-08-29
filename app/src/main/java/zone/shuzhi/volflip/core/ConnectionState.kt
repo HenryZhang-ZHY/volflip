@@ -52,7 +52,6 @@ object ConnectionReducer {
             ConnectionEvent.HostDisconnected -> when (state) {
                 is ConnectionState.Connecting,
                 is ConnectionState.Connected,
-                is ConnectionState.Failed,
                 -> ConnectionState.Ready
 
                 else -> state
