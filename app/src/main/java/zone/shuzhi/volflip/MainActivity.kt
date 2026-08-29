@@ -1,426 +1,206 @@
 package zone.shuzhi.volflip
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.bluetooth.*
-import android.content.*
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.*
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
-import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
-import android.widget.*
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import com.google.android.material.button.MaterialButton
-import zone.shuzhi.volflip.ble.BleHidPeripheral
-import zone.shuzhi.volflip.data.PreferenceRepository
-import zone.shuzhi.volflip.service.BleHidForegroundService
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import zone.shuzhi.volflip.core.ConnectionState
+import zone.shuzhi.volflip.core.HardwareButton
+import zone.shuzhi.volflip.core.HostDevice
+import zone.shuzhi.volflip.data.UserSettingsRepository
+import zone.shuzhi.volflip.service.PageTurnService
+import zone.shuzhi.volflip.session.PageTurnSession
+import zone.shuzhi.volflip.ui.VolflipApp
+import zone.shuzhi.volflip.ui.theme.VolflipTheme
 
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var prefs: PreferenceRepository
-
-    private var service: BleHidForegroundService? = null
-    private var bound = false
-
-    private lateinit var statusIcon: ImageView
-    private lateinit var statusText: TextView
-    private lateinit var deviceNameText: TextView
-    private lateinit var connectButton: MaterialButton
-    private lateinit var feedbackText: TextView
-    private lateinit var connectIconButton: ImageButton
-    private lateinit var settingsButton: ImageButton
-    private lateinit var lockButton: MaterialButton
-    private lateinit var lockOverlay: FrameLayout
-    private lateinit var unlockThumb: View
-    private lateinit var unlockTrack: View
-    private lateinit var unlockHintText: TextView
-    private var isLocked = false
-
-    private val handler = Handler(Looper.getMainLooper())
-    private var feedbackRunnable: Runnable? = null
-    private var autoReconnectAttempted = false
-
-    private val backCallback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            // Screen is locked — consume back press
-        }
-    }
+class MainActivity : ComponentActivity() {
+    private lateinit var settingsRepository: UserSettingsRepository
+    private var afterPermissionGranted: (() -> Unit)? = null
+    private var afterBluetoothEnabled: (() -> Unit)? = null
+    private var reconnectAttempted = false
 
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
-        (getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        getSystemService(BluetoothManager::class.java)?.adapter
     }
-
-    // ---- Connect Activity Result ----
-
-    private val connectActivityLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val address = result.data?.getStringExtra(ConnectActivity.EXTRA_DEVICE_ADDRESS)
-                ?: return@registerForActivityResult
-            if (service?.isConnected() == true) {
-                service?.disconnect()
-            }
-            try {
-                val device = bluetoothAdapter?.getRemoteDevice(address)
-                    ?: return@registerForActivityResult
-                service?.connect(device)
-            } catch (_: Exception) {
-                Toast.makeText(this, R.string.connection_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    // ---- Service Connection ----
-
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            service = (binder as BleHidForegroundService.LocalBinder).getService()
-            bound = true
-            service?.stateListener = stateListener
-            val state = service?.getCurrentState() ?: BleHidPeripheral.State.IDLE
-            updateUI(state)
-
-            if (state == BleHidPeripheral.State.READY && !autoReconnectAttempted
-                && prefs.lastDeviceAddress != null
-            ) {
-                tryAutoReconnect()
-            }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            service = null
-            bound = false
-        }
-    }
-
-    // ---- State Listener ----
-
-    private val stateListener = object : BleHidPeripheral.StateListener {
-        override fun onStateChanged(state: BleHidPeripheral.State) {
-            runOnUiThread {
-                updateUI(state)
-                if (state == BleHidPeripheral.State.READY && !autoReconnectAttempted
-                    && prefs.lastDeviceAddress != null
-                ) {
-                    tryAutoReconnect()
-                }
-            }
-        }
-
-        override fun onDeviceConnected(deviceName: String?, deviceAddress: String) {}
-        override fun onDeviceDisconnected() {}
-    }
-
-    // ---- Permissions ----
 
     private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        if (results.values.all { it }) {
-            startAndBindService()
-        } else {
-            Toast.makeText(this, R.string.permissions_required, Toast.LENGTH_LONG).show()
-        }
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        val action = afterPermissionGranted
+        afterPermissionGranted = null
+        if (grants.values.all { it }) action?.invoke()
     }
 
-    // ---- Lifecycle ----
+    private val enableBluetoothLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        val action = afterBluetoothEnabled
+        afterBluetoothEnabled = null
+        if (bluetoothAdapter?.isEnabled == true) action?.invoke()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
+        settingsRepository = UserSettingsRepository(applicationContext)
+        collectPageTurnHaptics()
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
-
-        prefs = PreferenceRepository(this)
-
-        statusIcon = findViewById(R.id.statusIcon)
-        statusText = findViewById(R.id.statusText)
-        deviceNameText = findViewById(R.id.deviceNameText)
-        connectButton = findViewById(R.id.connectButton)
-        feedbackText = findViewById(R.id.feedbackText)
-        connectIconButton = findViewById(R.id.connectIconButton)
-        settingsButton = findViewById(R.id.settingsButton)
-
-        connectButton.setOnClickListener { handleConnectButton() }
-        connectIconButton.setOnClickListener { openConnectActivity() }
-        settingsButton.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-
-        // Lock screen setup
-        lockOverlay = findViewById(R.id.lockOverlay)
-        lockButton = findViewById(R.id.lockButton)
-        unlockThumb = findViewById(R.id.unlockThumb)
-        unlockTrack = findViewById(R.id.unlockTrack)
-        unlockHintText = findViewById(R.id.unlockHintText)
-        lockButton.setOnClickListener { lockScreen() }
-        setupUnlockSlider()
-        onBackPressedDispatcher.addCallback(this, backCallback)
-        if (savedInstanceState?.getBoolean(KEY_IS_LOCKED) == true) {
-            lockScreen()
-        }
-
-        checkPermissionsAndStart()
-    }
-
-    override fun onDestroy() {
-        if (bound) {
-            service?.stateListener = null
-            unbindService(serviceConnection)
-            bound = false
-        }
-        super.onDestroy()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_IS_LOCKED, isLocked)
-    }
-
-    // Intercept volume keys when connected
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (service?.isConnected() == true) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_UP -> {
-                    service?.sendVolumeUpAction()
-                    showFeedback(
-                        if (!prefs.isButtonMappingFlipped) getString(R.string.feedback_next_page)
-                        else getString(R.string.feedback_prev_page)
-                    )
-                    vibrateIfEnabled()
-                    return true
-                }
-                KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                    service?.sendVolumeDownAction()
-                    showFeedback(
-                        if (!prefs.isButtonMappingFlipped) getString(R.string.feedback_prev_page)
-                        else getString(R.string.feedback_next_page)
-                    )
-                    vibrateIfEnabled()
-                    return true
-                }
+        setContent {
+            VolflipTheme {
+                VolflipApp(
+                    settingsRepository = settingsRepository,
+                    sessionState = PageTurnSession.state,
+                    pageActions = PageTurnSession.actions,
+                    onRequestHosts = { continuation ->
+                        withBluetoothReady { continuation(pairedHosts()) }
+                    },
+                    onOpenBluetoothSettings = {
+                        startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                    },
+                    onConnect = ::connect,
+                    onDisconnect = ::disconnect,
+                    onOpenAccessibilitySettings = {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    },
+                    onFocusModeChanged = ::setFocusMode,
+                )
             }
         }
-        return super.onKeyDown(keyCode, event)
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (service?.isConnected() == true) {
-            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                return true
-            }
-        }
-        return super.onKeyUp(keyCode, event)
+    override fun onResume() {
+        super.onResume()
+        maybeAutoReconnect()
     }
 
-    // ---- Private ----
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val button = when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> HardwareButton.VOLUME_UP
+            KeyEvent.KEYCODE_VOLUME_DOWN -> HardwareButton.VOLUME_DOWN
+            else -> return super.onKeyDown(keyCode, event)
+        }
+        if (event.repeatCount == 0 && PageTurnSession.turnPage(button)) return true
+        return if (PageTurnSession.state.value is ConnectionState.Connected) true
+        else super.onKeyDown(keyCode, event)
+    }
 
-    private fun checkPermissionsAndStart() {
-        val needed = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
-                != PackageManager.PERMISSION_GRANTED
-            ) needed.add(Manifest.permission.BLUETOOTH_CONNECT)
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN)
-                != PackageManager.PERMISSION_GRANTED
-            ) needed.add(Manifest.permission.BLUETOOTH_SCAN)
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        val isVolumeKey = keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        return if (isVolumeKey && PageTurnSession.state.value is ConnectionState.Connected) true
+        else super.onKeyUp(keyCode, event)
+    }
+
+    private fun connect(host: HostDevice) = withBluetoothReady {
+        ContextCompat.startForegroundService(
+            this,
+            Intent(this, PageTurnService::class.java)
+                .setAction(PageTurnService.ACTION_CONNECT)
+                .putExtra(PageTurnService.EXTRA_HOST_ADDRESS, host.address),
+        )
+    }
+
+    private fun disconnect() {
+        startService(
+            Intent(this, PageTurnService::class.java)
+                .setAction(PageTurnService.ACTION_DISCONNECT),
+        )
+    }
+
+    private fun withBluetoothReady(action: () -> Unit) {
+        val missing = requiredPermissions().filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-            ) needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (missing.isNotEmpty()) {
+            afterPermissionGranted = { withBluetoothReady(action) }
+            permissionLauncher.launch(missing.toTypedArray())
+            return
         }
+        if (bluetoothAdapter?.isEnabled != true) {
+            afterBluetoothEnabled = action
+            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            return
+        }
+        action()
+    }
+
+    @Suppress("MissingPermission")
+    private fun pairedHosts(): List<HostDevice> = bluetoothAdapter?.bondedDevices
+        .orEmpty()
+        .map { device ->
+            HostDevice(
+                address = device.address,
+                name = device.name?.takeIf(String::isNotBlank) ?: getString(R.string.unnamed_device),
+            )
+        }
+        .sortedBy { it.name.lowercase() }
+
+    private fun requiredPermissions(): List<String> = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(Manifest.permission.BLUETOOTH_CONNECT)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) needed.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (needed.isEmpty()) startAndBindService()
-        else permissionLauncher.launch(needed.toTypedArray())
-    }
-
-    private fun startAndBindService() {
-        val intent = Intent(this, BleHidForegroundService::class.java)
-        startForegroundService(intent)
-        bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
-    }
-
-    private fun handleConnectButton() {
-        val svc = service ?: return
-        when (svc.getCurrentState()) {
-            BleHidPeripheral.State.IDLE,
-            BleHidPeripheral.State.READY -> openConnectActivity()
-            BleHidPeripheral.State.CONNECTING,
-            BleHidPeripheral.State.CONNECTED -> svc.disconnect()
+            add(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
-    private fun openConnectActivity() {
-        connectActivityLauncher.launch(Intent(this, ConnectActivity::class.java))
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun tryAutoReconnect() {
-        if (autoReconnectAttempted) return
-        autoReconnectAttempted = true
-        val address = prefs.lastDeviceAddress ?: return
-        try {
-            val device = bluetoothAdapter?.getRemoteDevice(address) ?: return
-            service?.connect(device)
-        } catch (_: Exception) {
-            prefs.clearLastDevice()
+    private fun maybeAutoReconnect() {
+        if (reconnectAttempted) return
+        lifecycleScope.launch {
+            val settings = settingsRepository.settings.first()
+            if (!settings.onboardingComplete) return@launch
+            reconnectAttempted = true
+            val address = settings.lastHostAddress ?: return@launch
+            if (!settings.autoReconnect || bluetoothAdapter?.isEnabled != true) return@launch
+            if (requiredPermissions().any {
+                    ContextCompat.checkSelfPermission(this@MainActivity, it) !=
+                        PackageManager.PERMISSION_GRANTED
+                }
+            ) return@launch
+            connect(HostDevice(address, settings.lastHostName ?: getString(R.string.unnamed_device)))
         }
     }
 
-    // ---- UI ----
-
-    private fun updateUI(state: BleHidPeripheral.State) {
-        when (state) {
-            BleHidPeripheral.State.IDLE -> {
-                statusIcon.setImageResource(R.drawable.ic_bluetooth_disabled)
-                statusText.text = getString(R.string.status_disconnected)
-                deviceNameText.visibility = View.GONE
-                connectButton.text = getString(R.string.btn_select_device)
-                connectButton.isEnabled = false
-            }
-            BleHidPeripheral.State.READY -> {
-                statusIcon.setImageResource(R.drawable.ic_bluetooth_disabled)
-                statusText.text = getString(R.string.status_ready)
-                deviceNameText.visibility = View.GONE
-                connectButton.text = getString(R.string.btn_select_device)
-                connectButton.isEnabled = true
-            }
-            BleHidPeripheral.State.CONNECTING -> {
-                statusIcon.setImageResource(R.drawable.ic_bluetooth_searching)
-                statusText.text = getString(R.string.status_connecting)
-                deviceNameText.visibility = View.GONE
-                connectButton.text = getString(R.string.btn_cancel)
-                connectButton.isEnabled = true
-            }
-            BleHidPeripheral.State.CONNECTED -> {
-                statusIcon.setImageResource(R.drawable.ic_bluetooth_connected)
-                statusText.text = getString(R.string.status_connected)
-                deviceNameText.text = service?.getConnectedDeviceName()
-                    ?: service?.getConnectedDeviceAddress() ?: ""
-                deviceNameText.visibility = View.VISIBLE
-                connectButton.text = getString(R.string.btn_disconnect)
-                connectButton.isEnabled = true
+    private fun collectPageTurnHaptics() {
+        lifecycleScope.launch {
+            PageTurnSession.actions.collect {
+                if (settingsRepository.settings.first().hapticsEnabled) {
+                    window.decorView.performHapticFeedback(
+                        android.view.HapticFeedbackConstants.KEYBOARD_TAP,
+                    )
+                }
             }
         }
     }
 
-    private fun showFeedback(text: String) {
-        feedbackText.text = text
-        feedbackText.visibility = View.VISIBLE
-        feedbackText.alpha = 1f
-        feedbackRunnable?.let { handler.removeCallbacks(it) }
-        feedbackRunnable = Runnable {
-            feedbackText.animate().alpha(0f).setDuration(300).withEndAction {
-                feedbackText.visibility = View.INVISIBLE
-            }.start()
-        }
-        handler.postDelayed(feedbackRunnable!!, 500)
-    }
-
-    private fun vibrateIfEnabled() {
-        if (!prefs.isVibrationEnabled) return
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-            vm?.defaultVibrator
+    private fun setFocusMode(enabled: Boolean) {
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window.attributes = window.attributes.apply { screenBrightness = 0.02f }
+            WindowCompat.getInsetsController(window, window.decorView).hide(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars(),
+            )
         } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        } ?: return
-        vibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE))
-    }
-
-    // ---- Lock Screen ----
-
-    private fun lockScreen() {
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val lp = window.attributes
-        lp.screenBrightness = 0.01f
-        window.attributes = lp
-        // Sticky immersive — hides system bars, requires double-swipe for gestures
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        lockOverlay.visibility = View.VISIBLE
-        isLocked = true
-        backCallback.isEnabled = true
-    }
-
-    private fun unlockScreen() {
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val lp = window.attributes
-        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        window.attributes = lp
-        // Restore system bars
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.show(WindowInsetsCompat.Type.systemBars())
-        lockOverlay.visibility = View.GONE
-        isLocked = false
-        backCallback.isEnabled = false
-        unlockThumb.translationX = 0f
-        unlockHintText.alpha = 1f
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun setupUnlockSlider() {
-        var startRawX = 0f
-        var thumbStartX = 0f
-
-        unlockThumb.setOnTouchListener { v, event ->
-            val trackWidth = unlockTrack.width.toFloat()
-            val thumbWidth = v.width.toFloat()
-            val maxTranslation = trackWidth - thumbWidth
-            if (maxTranslation <= 0f) return@setOnTouchListener false
-
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    startRawX = event.rawX
-                    thumbStartX = v.translationX
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startRawX
-                    val newX = (thumbStartX + dx).coerceIn(0f, maxTranslation)
-                    v.translationX = newX
-                    unlockHintText.alpha = 1f - (newX / maxTranslation)
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (v.translationX >= maxTranslation * 0.8f) {
-                        unlockScreen()
-                    } else {
-                        v.animate().translationX(0f).setDuration(200).start()
-                        unlockHintText.animate().alpha(1f).setDuration(200).start()
-                    }
-                    true
-                }
-                else -> false
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window.attributes = window.attributes.apply {
+                screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
             }
+            WindowCompat.getInsetsController(window, window.decorView).show(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars(),
+            )
         }
-    }
-
-    companion object {
-        private const val KEY_IS_LOCKED = "isLocked"
     }
 }

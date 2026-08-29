@@ -59,7 +59,10 @@ class PageTurnService : Service() {
         startForeground(NOTIFICATION_ID, buildNotification(PageTurnSession.state.value))
         when (intent?.action) {
             ACTION_CONNECT -> connect(intent.getStringExtra(EXTRA_HOST_ADDRESS))
-            ACTION_DISCONNECT -> controller.disconnect()
+            ACTION_DISCONNECT -> {
+                controller.disconnect()
+                stopSelf()
+            }
             ACTION_STOP -> stopSelf()
         }
         return START_NOT_STICKY

@@ -1,62 +1,78 @@
 <resources>
     <string name="app_name">VolFlip</string>
+    <string name="brand_wordmark">VOLFLIP</string>
+    <string name="welcome_title">Turn pages. Keep your rhythm.</string>
+    <string name="welcome_body">Use the volume buttons already under your fingers to control a paired tablet, computer, or e-reader.</string>
+    <string name="welcome_benefit_buttons">Eyes-free, familiar physical controls</string>
+    <string name="welcome_benefit_keyboard">Works as a standard Bluetooth keyboard</string>
+    <string name="welcome_benefit_private">Offline by design, with no tracking</string>
+    <string name="get_started">Set up my remote</string>
+    <string name="permission_promise">Bluetooth and notification access are requested only when needed.</string>
 
-    <!-- Main screen -->
-    <string name="status_disconnected">Disconnected</string>
-    <string name="status_ready">Ready to connect</string>
-    <string name="status_connecting">Connecting…</string>
-    <string name="status_connected">Connected</string>
-    <string name="btn_select_device">Select Device</string>
-    <string name="btn_cancel">Cancel</string>
-    <string name="btn_disconnect">Disconnect</string>
-    <string name="feedback_next_page">▶ Next Page</string>
-    <string name="feedback_prev_page">◀ Previous Page</string>
+    <string name="home_eyebrow">YOUR READING REMOTE</string>
+    <string name="home_title">Stay with the story.</string>
+    <string name="choose_device">Choose a paired device</string>
+    <string name="enter_focus_mode">Start focused reading</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="connected">Connected</string>
+    <string name="connecting">Connecting…</string>
+    <string name="ready">Ready</string>
+    <string name="ready_detail">Choose a paired device to begin</string>
+    <string name="not_connected">Not connected</string>
+    <string name="not_connected_detail">Your phone volume still works normally</string>
+    <string name="connection_failed">Couldn’t connect</string>
+    <string name="connection_failed_detail">Make sure the other device is nearby and paired</string>
+    <string name="permission_needed">Permission needed</string>
+    <string name="permission_needed_detail">Bluetooth access is required to connect</string>
+    <string name="bluetooth_off">Bluetooth is off</string>
+    <string name="bluetooth_off_detail">Turn it on to use VolFlip</string>
+    <string name="volume_guide_title">Your controls</string>
+    <string name="next_page">Next page</string>
+    <string name="previous_page">Previous page</string>
+    <string name="home_tip">Tip: some reading apps respond to arrow keys instead of Page Up and Page Down. You can change this in Settings.</string>
 
-    <!-- Device picker / connect page -->
-    <string name="connect_title">Select Device</string>
+    <string name="devices_title">Paired devices</string>
+    <string name="devices_explainer">VolFlip can connect only to devices already paired in Android settings. This keeps setup predictable and secure.</string>
     <string name="paired">Paired</string>
-    <string name="scan_devices">Scan for new devices</string>
-    <string name="rescan">Rescan</string>
-    <string name="scanning">Scanning…</string>
-    <string name="scan_complete">Scan complete</string>
-    <string name="no_devices_found">No devices found.\nTap \"Rescan\" to search again.</string>
-    <string name="cancel">Cancel</string>
-    <string name="connection_failed">Connection failed</string>
+    <string name="pair_new_device">Pair another device</string>
+    <string name="refresh_list">Refresh list</string>
+    <string name="no_paired_devices">Nothing paired yet</string>
+    <string name="no_paired_devices_detail">Open Bluetooth settings, pair the tablet or reader you want to control, then return here.</string>
+    <string name="open_bluetooth_settings">Open Bluetooth settings</string>
+    <string name="unnamed_device">Bluetooth device</string>
 
-    <!-- Notifications -->
-    <string name="notification_channel_name">VolFlip Service</string>
-    <string name="notification_channel_description">Shows a notification while the pager is active</string>
-    <string name="notification_idle">Pager is on standby</string>
-    <string name="notification_ready">Ready to connect</string>
-    <string name="notification_connecting">Connecting…</string>
-    <string name="notification_connected">Connected to %1$s</string>
-
-    <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_section_buttons">Button Mapping</string>
-    <string name="settings_flip_buttons">Flip volume buttons</string>
-    <string name="settings_flip_buttons_hint">When on: Vol+ = previous page, Vol- = next page</string>
-    <string name="settings_arrow_keys">Use arrow keys</string>
-    <string name="settings_arrow_keys_hint">Send Left/Right arrow instead of Page Up/Down (some readers need this)</string>
-    <string name="settings_section_feedback">Feedback</string>
-    <string name="settings_vibration">Vibrate on key press</string>
-    <string name="settings_section_device">Device</string>
-    <string name="last_device_format">Last connected: %1$s</string>
-    <string name="no_paired_device">No paired device</string>
-    <string name="settings_forget_device">Forget device</string>
-    <string name="device_forgotten">Device forgotten</string>
-    <string name="settings_section_about">About</string>
-    <string name="version_format">Version %1$s</string>
-    <string name="settings_reset_all">Reset All Settings</string>
-    <string name="settings_reset_confirm">This will reset all preferences to defaults and forget the paired device. Continue?</string>
-    <string name="settings_reset_done">All settings have been reset</string>
-    <string name="about_description">Turn your phone into a Bluetooth page-turner remote. Use volume buttons to turn pages on your tablet.\n\nHow to use:\n1. Tap "Select Device" and pick your tablet\n2. Press volume buttons to turn pages</string>
+    <string name="settings_turning">Page turning</string>
+    <string name="output_key">Keys sent to your reader</string>
+    <string name="page_keys">Page Up / Down</string>
+    <string name="arrow_keys">Arrow keys</string>
+    <string name="flip_buttons">Reverse volume buttons</string>
+    <string name="flip_buttons_detail">Volume up goes back instead of forward</string>
+    <string name="haptics">Button feedback</string>
+    <string name="haptics_detail">A subtle tap confirms each page turn</string>
+    <string name="settings_session">Connection</string>
+    <string name="auto_reconnect">Reconnect automatically</string>
+    <string name="auto_reconnect_detail">Reconnect to your last reader when VolFlip opens</string>
+    <string name="remembered_device">Remembered: %1$s</string>
+    <string name="forget_device">Forget this device</string>
+    <string name="settings_accessibility">Assistive control</string>
+    <string name="global_buttons">Use buttons outside VolFlip</string>
+    <string name="global_buttons_detail">Optional accessibility service for readers who cannot keep this screen open</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="offline_private">Private by design</string>
+    <string name="offline_private_detail">No internet permission, accounts, analytics, ads, or cloud backup</string>
+    <string name="version_label">VolFlip 2.0 · Open source</string>
 
-    <!-- Lock screen -->
-    <string name="btn_lock_screen">Lock Screen</string>
-    <string name="screen_locked">Screen Locked</string>
-    <string name="slide_to_unlock">Slide to unlock  »</string>
+    <string name="focus_hint">The screen stays dim and awake. Use the volume buttons without looking.</string>
+    <string name="hold_to_exit">Press and hold to finish reading</string>
+    <string name="back">Back</string>
 
-    <!-- Permissions -->
-    <string name="permissions_required">Bluetooth permissions are required for the pager to work</string>
+    <string name="notification_channel_name">Reading connection</string>
+    <string name="notification_ready">Ready to connect</string>
+    <string name="notification_connecting">Connecting to reader…</string>
+    <string name="notification_connected">Connected to %1$s</string>
+    <string name="btn_disconnect">Disconnect</string>
+
+    <string name="accessibility_service_label">VolFlip assistive volume controls</string>
+    <string name="accessibility_service_description">Lets people who cannot keep VolFlip open use the phone’s volume buttons to turn pages. VolFlip does not read screen content.</string>
 </resources>
