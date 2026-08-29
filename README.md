@@ -52,7 +52,7 @@ No compatibility claim is considered proven until it has passed a real-device te
 
 1. Pair the phone and receiving device in Android's Bluetooth settings.
 2. Open VolFlip and choose **Set up my remote**.
-3. Grant Nearby Devices and notification access when Android asks.
+3. Grant Nearby Devices access when Android asks. Notification access is optional.
 4. Select the paired receiving device.
 5. Open a book on the receiving device and test both volume buttons.
 6. If the reader ignores them, switch the output to Arrow Keys in Settings.
