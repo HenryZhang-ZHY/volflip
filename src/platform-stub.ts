@@ -47,7 +47,7 @@ const state: any = {
   },
   lastAction: { seq: 0, action: null as string | null, usage: "", at: 0 },
   device: { model: "Web preview", android: "14", sdk: 34 },
-  app: { version: "3.1.1", build: 5 },
+  app: { version: "3.1.2", build: 6 },
   locale: "zh" as "zh" | "en",
 };
 

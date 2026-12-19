@@ -145,8 +145,8 @@ export const defaultSnapshot: Snapshot = {
     sdk: 0,
   },
   app: {
-    version: "3.1.1",
-    build: 5,
+    version: "3.1.2",
+    build: 6,
   },
   locale: "zh",
   logCount: 0,

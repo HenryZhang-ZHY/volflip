@@ -1,4 +1,4 @@
-import { Scroll, Text, View } from "nsh";
+import { Canvas, Scroll, Text, View } from "nsh";
 import { NavPage } from "nsh/base";
 
 import { translator, type Translator } from "../i18n";
@@ -25,8 +25,9 @@ import {
   Settings,
   Smartphone,
   Tablet,
+  Volume2,
 } from "../ui/icons";
-import { Button, Card, Dot, IconButton, KeyCap, Pill } from "../ui/kit";
+import { Button, Card, Dot, IconButton, Pill } from "../ui/kit";
 import { t } from "../ui/theme";
 
 export function HomeScreen() {
@@ -477,20 +478,41 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          <Card style={{ gap: 12, padding: 18 }}>
-            <Text style={{ color: t("foreground"), fontSize: 14, fontWeight: "700", letterSpacing: 0.1 }}>
-              {tr("keyGuideTitle")}
-            </Text>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={keyTile()}>
-                <KeyCap label={tr("volumeUp")} />
-                <Text style={keyAction()}>{guide().upTitle}</Text>
-                <Text style={keyUsage()}>{guide().upUsage}</Text>
-              </View>
-              <View style={keyTile()}>
-                <KeyCap label={tr("volumeDown")} />
-                <Text style={keyAction()}>{guide().downTitle}</Text>
-                <Text style={keyUsage()}>{guide().downUsage}</Text>
+          <Card style={{ gap: 13, padding: 18 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Icon icon={Volume2} size={15} tint={t("muted-foreground")} />
+              <Text
+                style={{
+                  flex: 1,
+                  color: t("muted-foreground"),
+                  fontSize: 13,
+                  fontWeight: "600",
+                  letterSpacing: 0.1,
+                  numberOfLines: 1,
+                }}
+              >
+                {tr("keyGuideHint")}
+              </Text>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+              <VolumeKeyFigure />
+              <View style={{ flex: 1, gap: 11 }}>
+                <View style={keyLegendRow()}>
+                  <Text style={keyLegendKey()}>{tr("volumeUp")}</Text>
+                  <Text style={keyLegendArrow()}>→</Text>
+                  <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                    <Text style={keyLegendAction()}>{guide().upTitle}</Text>
+                    <Text style={keyLegendUsage()}>{guide().upUsage}</Text>
+                  </View>
+                </View>
+                <View style={keyLegendRow()}>
+                  <Text style={keyLegendKey()}>{tr("volumeDown")}</Text>
+                  <Text style={keyLegendArrow()}>→</Text>
+                  <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                    <Text style={keyLegendAction()}>{guide().downTitle}</Text>
+                    <Text style={keyLegendUsage()}>{guide().downUsage}</Text>
+                  </View>
+                </View>
               </View>
             </View>
           </Card>
@@ -642,29 +664,83 @@ function errorCode() {
   };
 }
 
-function keyTile() {
+function keyLegendRow() {
   return {
-    flex: 1,
-    backgroundColor: t("muted"),
-    borderRadius: 16,
-    padding: 14,
+    flexDirection: "row" as const,
+    alignItems: "baseline" as const,
     gap: 8,
   };
 }
 
-function keyAction() {
+function keyLegendKey() {
+  return {
+    color: t("foreground"),
+    fontSize: 14,
+    fontWeight: "600" as const,
+    lineHeight: 20,
+  };
+}
+
+function keyLegendArrow() {
+  return {
+    color: t("faint"),
+    fontSize: 13,
+    lineHeight: 20,
+  };
+}
+
+function keyLegendAction() {
   return {
     color: t("foreground"),
     fontSize: 18,
     fontWeight: "700" as const,
+    lineHeight: 24,
     letterSpacing: -0.2,
   };
 }
 
-function keyUsage() {
+function keyLegendUsage() {
   return {
     color: t("muted-foreground"),
     fontSize: 11,
+    lineHeight: 16,
     fontFamily: "monospace",
+    letterSpacing: 0.2,
   };
+}
+
+function VolumeKeyFigure() {
+  return (
+    <Canvas
+      style={{ width: 48, height: 84, flexShrink: 0, opacity: 0.72 }}
+      draw={(cx: any) => {
+        cx.strokeStyle = t("foreground");
+        cx.lineWidth = 1.5;
+        cx.lineCap = "round";
+        cx.lineJoin = "round";
+
+        // Phone silhouette.
+        cx.beginPath();
+        cx.roundRect(5.75, 5.75, 25.5, 72.5, 8.25);
+        cx.stroke();
+        cx.beginPath();
+        cx.moveTo(13, 14);
+        cx.lineTo(24, 14);
+        cx.stroke();
+
+        // Side volume rocker with + and −.
+        cx.beginPath();
+        cx.roundRect(31, 18, 12, 47, 6);
+        cx.stroke();
+        cx.beginPath();
+        cx.moveTo(37, 29);
+        cx.lineTo(37, 37);
+        cx.moveTo(33, 33);
+        cx.lineTo(41, 33);
+        cx.moveTo(33, 51);
+        cx.lineTo(41, 51);
+        cx.stroke();
+      }}
+    />
+  );
 }

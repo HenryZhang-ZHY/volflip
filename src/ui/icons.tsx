@@ -46,6 +46,10 @@ export const Search: IconNode = [
   ["circle", { cx: "11", cy: "11", r: "8" }],
   ["path", { d: "m21 21-4.3-4.3" }],
 ];
+export const SquareStop: IconNode = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2" }],
+  ["rect", { width: "6", height: "6", x: "9", y: "9", rx: "1", ry: "1" }],
+];
 export const Radio: IconNode = [
   ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9" }],
   ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" }],

@@ -15,6 +15,15 @@ test("connects a preview device and enters focus mode", async () => {
   await app.waitFor("设置");
 });
 
+test("home explains the volume keys as a read-only side-key legend", async () => {
+  const app = await open("./App.tsx");
+  expect(app.texts()).toContain("按手机侧边的音量键翻页");
+  expect(app.texts()).toContain("音量 +");
+  expect(app.texts()).toContain("Page Down");
+  expect(app.texts()).toContain("音量 −");
+  expect(app.texts()).toContain("Page Up");
+});
+
 test("developer mode exposes diagnostics and test keys", async () => {
   const app = await open("./App.tsx");
   await app.press("设置 >> nth=0");
@@ -27,7 +36,7 @@ test("developer mode exposes diagnostics and test keys", async () => {
   expect(app.texts()).toContain("分享日志");
   await app.press("返回");
   await app.waitFor("设置");
-  expect(app.texts()).toContain("VolFlip 3.1.1");
+  expect(app.texts()).toContain("VolFlip 3.1.2");
 });
 
 test("adds a nearby device in the preview", async () => {
@@ -39,6 +48,28 @@ test("adds a nearby device in the preview", async () => {
   await app.press("MacBook Pro");
   await app.waitFor("已配对设备");
   await app.waitFor("已连接");
+});
+
+test("add-device entry actions are stacked full-width buttons", async () => {
+  const app = await open("./App.tsx");
+  await app.press("添加设备");
+  await app.waitFor("搜索附近设备");
+
+  const discover = app.layout("role:button[让其他设备发现]")!;
+  const search = app.layout("role:button[搜索附近设备]")!;
+  expect(discover.width).toBeGreaterThan(300);
+  expect(search.width).toBeGreaterThan(300);
+  expect(discover.height).toBeLessThanOrEqual(56);
+  expect(search.height).toBeLessThanOrEqual(56);
+  expect(search.y).toBeGreaterThan(discover.y + discover.height);
+
+  await app.press("搜索附近设备");
+  await app.waitFor("停止搜索");
+  const stop = app.layout("role:button[停止搜索]")!;
+  expect(stop.width).toBeGreaterThan(300);
+  expect(stop.height).toBeLessThanOrEqual(56);
+  await app.press("停止搜索");
+  await app.waitFor("搜索附近设备");
 });
 
 test("waiting for pairing can be cancelled", async () => {

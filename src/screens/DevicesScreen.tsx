@@ -23,8 +23,9 @@ import {
   Radio,
   Search,
   Smartphone,
+  SquareStop,
 } from "../ui/icons";
-import { ActionTile, Button, Card, Dot, EmptyCard, Pill, SectionLabel } from "../ui/kit";
+import { Button, Card, Dot, EmptyCard, Pill, SectionLabel } from "../ui/kit";
 import { t } from "../ui/theme";
 
 export function DevicesScreen() {
@@ -264,18 +265,20 @@ export function DevicesScreen() {
           </If>
 
           <If when={ready() && !pairingActive()}>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <ActionTile
-                icon={Radio}
+            <View style={{ gap: 10 }}>
+              <Button
                 label={tr("makeDiscoverable")}
+                icon={Radio}
                 variant="brand"
+                size="lg"
                 onPress={startDiscoverable}
               />
               <If when={scanSupported()}>
-                <ActionTile
-                  icon={Search}
+                <Button
+                  icon={discovery().scanning ? SquareStop : Search}
                   label={discovery().scanning ? tr("stopSearch") : tr("searchNearby")}
                   variant="secondary"
+                  size="lg"
                   onPress={startSearch}
                 />
               </If>

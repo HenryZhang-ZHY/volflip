@@ -1,8 +1,8 @@
 {
   "name": "VolFlip",
   "id": "zone.shuzhi.volflip",
-  "version": "3.1.1",
-  "build": 5,
+  "version": "3.1.2",
+  "build": 6,
   "nsh": ">=0.8, <0.9",
   "icon": "icon.png",
   "appearance": "light",

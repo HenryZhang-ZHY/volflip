@@ -234,25 +234,6 @@ export function Dot(props: { color?: string; size?: number }) {
   );
 }
 
-export function KeyCap(props: { label: string }) {
-  return (
-    <View
-      style={{
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 9,
-        backgroundColor: t("card"),
-        borderWidth: 1,
-        borderColor: t("border"),
-      }}
-    >
-      <Text style={{ color: t("foreground"), fontSize: 12, fontWeight: "700", letterSpacing: 0.2 }}>
-        {props.label}
-      </Text>
-    </View>
-  );
-}
-
 export function EmptyCard(props: {
   icon: IconNode;
   title: string;
@@ -288,65 +269,5 @@ export function EmptyCard(props: {
         <View style={{ marginTop: 20, alignSelf: "stretch", gap: 10 }}>{props.children}</View>
       </If>
     </Card>
-  );
-}
-
-export function ActionTile(props: {
-  icon: IconNode;
-  label: string;
-  onPress: () => void;
-  variant?: "brand" | "secondary";
-  disabled?: boolean;
-}) {
-  const brand = props.variant === "brand";
-  return (
-    <View
-      role="button"
-      accessibilityLabel={props.label}
-      disabled={props.disabled}
-      onPress={props.disabled ? undefined : props.onPress}
-      activeStyle={{ opacity: 0.72 }}
-      style={[
-        {
-          flex: 1,
-          height: 112,
-          borderRadius: 20,
-          padding: 14,
-          justifyContent: "space-between",
-          backgroundColor: brand ? t("brand") : t("card"),
-          borderWidth: 1,
-          borderColor: brand ? t("brand") : t("border"),
-        },
-        props.disabled ? { opacity: 0.42 } : null,
-      ]}
-    >
-      <View
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 19,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: brand ? "rgba(255,255,255,0.18)" : t("muted"),
-        }}
-      >
-        <Icon
-          icon={props.icon}
-          size={20}
-          tint={brand ? t("primary-foreground") : t("foreground")}
-        />
-      </View>
-      <Text
-        style={{
-          color: brand ? t("primary-foreground") : t("foreground"),
-          fontSize: 15,
-          fontWeight: "700",
-          letterSpacing: -0.1,
-          numberOfLines: 2,
-        }}
-      >
-        {props.label}
-      </Text>
-    </View>
   );
 }
