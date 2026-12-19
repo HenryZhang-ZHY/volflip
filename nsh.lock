@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "volflip-native",
+      "version": "0.1.0",
+      "path": "ext/volflip-native",
+      "module": "volflip-native"
+    }
+  ]
+}

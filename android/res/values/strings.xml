@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VolFlip</string>
+    <string name="accessibility_service_label">VolFlip volume controls</string>
+    <string name="accessibility_service_description">Lets VolFlip use the phone volume buttons to turn pages while another reading app is open. VolFlip does not read screen content.</string>
+    <string name="notification_channel_name">Reading connection</string>
+    <string name="notification_ready">Ready to connect</string>
+    <string name="notification_connecting">Connecting…</string>
+    <string name="notification_connected">Connected to %1$s</string>
+    <string name="notification_failed">Connection failed</string>
+    <string name="notification_disconnect">Disconnect</string>
+</resources>

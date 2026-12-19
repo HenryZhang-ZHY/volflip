@@ -1,9 +1,0 @@
-<resources>
-    <style name="Base.Theme.VolFlip" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowNoTitle">true</item>
-    </style>
-
-    <style name="Theme.VolFlip" parent="Base.Theme.VolFlip" />
-</resources>

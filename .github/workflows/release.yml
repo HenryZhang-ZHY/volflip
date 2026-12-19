@@ -1,0 +1,155 @@
+name: release
+
+# Tag v* to publish an arm64 APK and the NSH update manifest to GitHub Releases.
+# Manual runs still build and upload workflow artifacts without creating a release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      NSH_VERSION: v0.8.1
+      ANDROID_NDK_VERSION: "27.2.12479018"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install nsh
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          nsh --version
+
+      - name: Install Rust Android target and libclang
+        run: |
+          set -euo pipefail
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add aarch64-linux-android
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+          clang_lib="$(find /usr/lib -name 'libclang.so*' -printf '%h\n' 2>/dev/null | head -1)"
+          if [ -z "$clang_lib" ]; then
+            echo "::error::libclang.so was not found after installing libclang-dev" >&2
+            exit 1
+          fi
+          echo "LIBCLANG_PATH=$clang_lib" >> "$GITHUB_ENV"
+
+      - name: Android SDK and NDK
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools" \
+            "ndk;${ANDROID_NDK_VERSION}" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Build Android platform jar and run protocol checks
+        run: |
+          ./tools/build_android_platform.sh
+          ./tools/test_android_protocol.sh
+
+      - name: Type-check NSH app
+        run: nsh check
+
+      - name: Decode release keystore
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing; cannot sign a release APK" >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+
+      - name: Package Android arm64
+        env:
+          NSH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          [ "$version" = "$GITHUB_REF_NAME" ] && version="0.0.0"
+          package=(nsh package . --target android --abi arm64-v8a -o out)
+          if [ -n "${NSH_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -f "$RUNNER_TEMP/release.keystore" ]; then
+            package+=(--keystore "$RUNNER_TEMP/release.keystore" --key-alias "$ANDROID_KEY_ALIAS")
+          fi
+          "${package[@]}"
+          apk="out/VolFlip.apk"
+          if [ ! -f "$apk" ]; then
+            apk="$(find out -maxdepth 1 -name '*.apk' | head -1)"
+          fi
+          [ -f "$apk" ] || { echo "::error::APK was not produced" >&2; exit 1; }
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
+          cp "$apk" "VolFlip-${version}-arm64.apk"
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Build update manifest
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          base_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          git fetch --force --no-tags origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          git for-each-ref --format='%(contents:body)' "refs/tags/${GITHUB_REF_NAME}" > release-notes.md
+          notes_args=()
+          if [ -s release-notes.md ]; then
+            notes_args=(--notes release-notes.md)
+          fi
+          nsh update-manifest --entry . \
+            --link "android=${base_url}/VolFlip-${version}-arm64.apk" \
+            --base-url "$base_url" \
+            "${notes_args[@]}" \
+            -o out
+          cp out/latest.json latest.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: volflip-android
+          path: VolFlip-*-arm64.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: volflip-update-manifest
+          path: |
+            latest.json
+            release-notes.md
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if [ -s release-notes.md ]; then
+            notes_file="release-notes.md"
+          else
+            printf 'VolFlip %s\n' "$version" > release-notes.md
+            notes_file="release-notes.md"
+          fi
+          assets=("VolFlip-${version}-arm64.apk" "latest.json")
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+              --title "VolFlip ${version}" \
+              --notes-file "$notes_file"
+          fi

@@ -1,0 +1,14 @@
+[package]
+name = "volflip-native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+nsh-core = "0.8.1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+nsh-platform-android = { version = "0.8.1", default-features = false }
+ndk-context = "0.1"

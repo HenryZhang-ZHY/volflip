@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VolFlip</string>
+    <string name="accessibility_service_label">VolFlip 音量键翻页</string>
+    <string name="accessibility_service_description">让 VolFlip 在打开其他阅读应用时也能用手机音量键翻页。VolFlip 不会读取屏幕内容。</string>
+    <string name="notification_channel_name">阅读连接</string>
+    <string name="notification_ready">准备连接</string>
+    <string name="notification_connecting">正在连接…</string>
+    <string name="notification_connected">已连接到 %1$s</string>
+    <string name="notification_failed">连接失败</string>
+    <string name="notification_disconnect">断开连接</string>
+</resources>

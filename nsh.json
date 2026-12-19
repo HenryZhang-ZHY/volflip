@@ -1,0 +1,53 @@
+{
+  "name": "VolFlip",
+  "id": "zone.shuzhi.volflip",
+  "version": "3.0.0",
+  "build": 3,
+  "nsh": ">=0.8, <0.9",
+  "icon": "icon.png",
+  "appearance": "light",
+  "statusBar": {
+    "foreground": "dark"
+  },
+  "theme": "./theme.json",
+  "updater": {
+    "github": "HenryZhang-ZHY/volflip"
+  },
+  "resolve": {
+    "alias": {
+      "@": "./",
+      "volflip-native": "./src/platform-stub.ts"
+    }
+  },
+  "dependencies": {
+    "volflip-native": {
+      "path": "ext/volflip-native",
+      "targets": ["android"]
+    }
+  },
+  "android": {
+    "targetSdk": 35,
+    "allowBackup": false,
+    "usesCleartextTraffic": false,
+    "launchScreen": {
+      "background": "#f6f5f2"
+    },
+    "permissions": [
+      "BLUETOOTH",
+      "BLUETOOTH_ADMIN",
+      "BLUETOOTH_CONNECT",
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_CONNECTED_DEVICE",
+      "POST_NOTIFICATIONS",
+      "VIBRATE"
+    ],
+    "libraries": [
+      "android/libs/volflip-platform.jar"
+    ],
+    "application": [
+      "<provider android:name=\"zone.shuzhi.volflip.VolFlipInitProvider\" android:authorities=\"${applicationId}.volflip-init\" android:exported=\"false\" />",
+      "<service android:name=\"zone.shuzhi.volflip.HidService\" android:foregroundServiceType=\"connectedDevice\" android:exported=\"false\" />",
+      "<service android:name=\"zone.shuzhi.volflip.VolumeKeyAccessibilityService\" android:description=\"@string/accessibility_service_description\" android:label=\"@string/accessibility_service_label\" android:permission=\"android.permission.BIND_ACCESSIBILITY_SERVICE\" android:exported=\"true\"><intent-filter><action android:name=\"android.accessibilityservice.AccessibilityService\" /></intent-filter><meta-data android:name=\"android.accessibilityservice\" android:resource=\"@xml/volflip_accessibility\" /></service>"
+    ]
+  }
+}
