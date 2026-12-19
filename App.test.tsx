@@ -27,7 +27,7 @@ test("developer mode exposes diagnostics and test keys", async () => {
   expect(app.texts()).toContain("分享日志");
   await app.press("返回");
   await app.waitFor("设置");
-  expect(app.texts()).toContain("VolFlip 3.1.0");
+  expect(app.texts()).toContain("VolFlip 3.1.1");
 });
 
 test("adds a nearby device in the preview", async () => {

@@ -440,8 +440,8 @@ public final class PlatformBridge {
 
     private static JSONObject appInfo(Context context) throws JSONException {
         JSONObject out = new JSONObject();
-        String version = "3.1.0";
-        long build = 4;
+        String version = "3.1.1";
+        long build = 5;
         try {
             PackageInfo info = context.getPackageManager()
                     .getPackageInfo(context.getPackageName(), 0);

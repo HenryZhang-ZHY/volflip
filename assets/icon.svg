@@ -1,32 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0" stop-color="#315fff"/>
-      <stop offset="0.55" stop-color="#1f46f2"/>
-      <stop offset="1" stop-color="#112bb8"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.8">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.26"/>
-      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="key" x1="0.2" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#fffefa"/>
-      <stop offset="0.55" stop-color="#f6f3ec"/>
-      <stop offset="1" stop-color="#e9e4d9"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
-  <!-- soft shadows under the two keycaps -->
-  <rect x="330" y="212" width="364" height="286" rx="96" fill="#0b1d86" opacity="0.38"/>
-  <rect x="330" y="558" width="364" height="286" rx="96" fill="#0b1d86" opacity="0.38"/>
-  <!-- volume up key -->
-  <rect x="330" y="196" width="364" height="286" rx="96" fill="url(#key)"/>
-  <rect x="330.5" y="196.5" width="363" height="285" rx="95.5" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5"/>
-  <path d="M420 382 L512 290 L604 382" fill="none" stroke="#1f46f2" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- volume down key -->
-  <rect x="330" y="542" width="364" height="286" rx="96" fill="url(#key)"/>
-  <rect x="330.5" y="542.5" width="363" height="285" rx="95.5" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5"/>
-  <path d="M420 638 L512 730 L604 638" fill="none" stroke="#1f46f2" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="1024" height="1024" fill="#f4f1ea"/>
+  <path d="M500 300 C428 252 330 228 238 238 C212 241 194 262 194 288 L194 668 C194 694 214 716 240 716 C332 716 430 742 500 790 Z" fill="#171716"/>
+  <path d="M524 300 C596 252 694 228 786 238 C812 241 830 262 830 288 L830 668 C830 694 810 716 784 716 C692 716 594 742 524 790 Z" fill="#2350f5"/>
 </svg>
