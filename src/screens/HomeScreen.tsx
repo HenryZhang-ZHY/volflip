@@ -21,8 +21,10 @@ import {
   Bug,
   ChevronRight,
   Icon,
+  Plus,
   Settings,
   Smartphone,
+  Tablet,
 } from "../ui/icons";
 import { Button, Card, Dot, IconButton, KeyCap, Pill } from "../ui/kit";
 import { t } from "../ui/theme";
@@ -69,51 +71,21 @@ export function HomeScreen() {
     >
       <Scroll style={{ flex: 1 }} class="bg-background">
         <View style={{ padding: 20, paddingBottom: 40, gap: 14 }}>
-          {/* Unsupported Android version */}
           <If when={!supported()}>
             <Card style={{ gap: 12 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: t("muted"),
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <View style={iconCircle()}>
                 <Icon icon={Smartphone} tint={t("muted-foreground")} size={24} />
               </View>
-              <Text style={{ color: t("foreground"), fontSize: 24, fontWeight: "800", letterSpacing: -0.5 }}>
-                {tr("unsupportedTitle")}
-              </Text>
-              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 21 }}>
-                {tr("unsupportedBody")}
-              </Text>
+              <Text style={heroTitle()}>{tr("unsupportedTitle")}</Text>
             </Card>
           </If>
 
-          {/* Permission required */}
           <If when={supported() && permissionMissing()}>
             <Card style={{ gap: 14 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: t("accent"),
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <View style={brandIconCircle()}>
                 <Icon icon={Bluetooth} tint={t("brand")} size={24} />
               </View>
-              <Text style={{ color: t("foreground"), fontSize: 24, fontWeight: "800", letterSpacing: -0.5 }}>
-                {tr("permissionTitle")}
-              </Text>
-              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 21 }}>
-                {tr("permissionBody")}
-              </Text>
+              <Text style={heroTitle()}>{tr("permissionTitle")}</Text>
               <View style={{ gap: 10, marginTop: 4 }}>
                 <Button
                   label={tr("permissionAction")}
@@ -131,27 +103,12 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* Bluetooth off */}
           <If when={supported() && bluetoothOff()}>
             <Card style={{ gap: 14 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: t("muted"),
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <View style={iconCircle()}>
                 <Icon icon={Bluetooth} tint={t("muted-foreground")} size={24} />
               </View>
-              <Text style={{ color: t("foreground"), fontSize: 24, fontWeight: "800", letterSpacing: -0.5 }}>
-                {tr("bluetoothOffTitle")}
-              </Text>
-              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 21 }}>
-                {tr("bluetoothOffBody")}
-              </Text>
+              <Text style={heroTitle()}>{tr("bluetoothOffTitle")}</Text>
               <View style={{ gap: 10, marginTop: 4 }}>
                 <Button
                   label={tr("bluetoothEnable")}
@@ -169,7 +126,6 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* Connected */}
           <If
             when={
               supported() &&
@@ -203,17 +159,7 @@ export function HomeScreen() {
                 >
                   {snapshot().host?.name ?? tr("hostUnknown")}
                 </Text>
-                <Text
-                  style={{
-                    color: t("muted-foreground"),
-                    fontSize: 11,
-                    fontFamily: "monospace",
-                    marginTop: 6,
-                    letterSpacing: 0.3,
-                  }}
-                >
-                  {snapshot().host?.address ?? ""}
-                </Text>
+                <Text style={monoAddress()}>{snapshot().host?.address ?? ""}</Text>
               </View>
               <View style={{ gap: 10, marginTop: 2 }}>
                 <Button
@@ -243,7 +189,6 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* Connecting */}
           <If
             when={
               supported() &&
@@ -265,25 +210,10 @@ export function HomeScreen() {
                 </If>
               </View>
               <View>
-                <Text
-                  style={{
-                    color: t("foreground"),
-                    fontSize: 28,
-                    fontWeight: "800",
-                    letterSpacing: -0.6,
-                    numberOfLines: 2,
-                  }}
-                >
+                <Text style={hostTitle()}>
                   {snapshot().desiredHost?.name ?? snapshot().host?.name ?? tr("hostUnknown")}
                 </Text>
-                <Text
-                  style={{
-                    color: t("muted-foreground"),
-                    fontSize: 11,
-                    fontFamily: "monospace",
-                    marginTop: 6,
-                  }}
-                >
+                <Text style={monoAddress()}>
                   {snapshot().desiredHost?.address ?? snapshot().host?.address ?? ""}
                 </Text>
               </View>
@@ -306,7 +236,6 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* Failed */}
           <If
             when={
               supported() &&
@@ -333,22 +262,11 @@ export function HomeScreen() {
               >
                 {snapshot().desiredHost?.name ?? snapshot().host?.name ?? tr("hostUnknown")}
               </Text>
-              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 21 }}>
+              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 20 }}>
                 {errorText(snapshot().lastError, tr)}
               </Text>
               <If when={snapshot().settings.developerMode}>
-                <Text
-                  style={{
-                    color: t("muted-foreground"),
-                    fontSize: 11,
-                    fontFamily: "monospace",
-                    backgroundColor: t("muted"),
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: 8,
-                    alignSelf: "flex-start",
-                  }}
-                >
+                <Text style={errorCode()}>
                   {`error=${snapshot().lastError ?? "unknown"}`}
                 </Text>
               </If>
@@ -387,7 +305,6 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* Bluetooth HID service unavailable */}
           <If
             when={
               supported() &&
@@ -399,25 +316,11 @@ export function HomeScreen() {
               snapshot().reason !== "bluetoothOff"
             }
           >
-            <Card style={{ gap: 12 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: t("muted"),
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+            <Card style={{ gap: 14 }}>
+              <View style={iconCircle()}>
                 <Icon icon={Bluetooth} tint={t("muted-foreground")} size={24} />
               </View>
-              <Text style={{ color: t("foreground"), fontSize: 23, fontWeight: "800", letterSpacing: -0.5 }}>
-                {tr("profileTitle")}
-              </Text>
-              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 21 }}>
-                {tr("profileBody")}
-              </Text>
+              <Text style={heroTitle()}>{tr("profileTitle")}</Text>
               <Button
                 label={tr("retry")}
                 variant="primary"
@@ -428,7 +331,6 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* Initializing */}
           <If
             when={
               supported() &&
@@ -440,16 +342,10 @@ export function HomeScreen() {
           >
             <Card style={{ gap: 10 }}>
               <Dot color={t("brand")} />
-              <Text style={{ color: t("foreground"), fontSize: 23, fontWeight: "800" }}>
-                {tr("initializingTitle")}
-              </Text>
-              <Text style={{ color: t("muted-foreground"), fontSize: 14, lineHeight: 21 }}>
-                {tr("initializingBody")}
-              </Text>
+              <Text style={heroTitle()}>{tr("initializingTitle")}</Text>
             </Card>
           </If>
 
-          {/* Idle / ready with a remembered device */}
           <If
             when={
               supported() &&
@@ -467,27 +363,10 @@ export function HomeScreen() {
                 </Text>
               </View>
               <View>
-                <Text
-                  style={{
-                    color: t("foreground"),
-                    fontSize: 28,
-                    fontWeight: "800",
-                    letterSpacing: -0.6,
-                    numberOfLines: 2,
-                  }}
-                >
+                <Text style={hostTitle()}>
                   {snapshot().settings.lastName || tr("hostUnknown")}
                 </Text>
-                <Text
-                  style={{
-                    color: t("muted-foreground"),
-                    fontSize: 11,
-                    fontFamily: "monospace",
-                    marginTop: 6,
-                  }}
-                >
-                  {snapshot().settings.lastAddress}
-                </Text>
+                <Text style={monoAddress()}>{snapshot().settings.lastAddress}</Text>
               </View>
               <View style={{ gap: 10 }}>
                 <Button
@@ -509,7 +388,6 @@ export function HomeScreen() {
             </Card>
           </If>
 
-          {/* First-run / no remembered device */}
           <If
             when={
               supported() &&
@@ -519,140 +397,146 @@ export function HomeScreen() {
               snapshot().settings.lastAddress.length === 0
             }
           >
-            <Card style={{ gap: 18 }}>
-              <View style={{ gap: 8 }}>
-                <Text
-                  style={{
-                    color: t("brand"),
-                    fontSize: 12,
-                    fontWeight: "700",
-                    letterSpacing: 1.2,
-                  }}
-                >
-                  {tr("setupEyebrow")}
-                </Text>
-                <Text
-                  style={{
-                    color: t("foreground"),
-                    fontSize: 30,
-                    fontWeight: "800",
-                    letterSpacing: -0.8,
-                    lineHeight: 36,
-                  }}
-                >
-                  {tr("setupTitle")}
-                </Text>
-                <Text style={{ color: t("muted-foreground"), fontSize: 15, lineHeight: 22 }}>
-                  {tr("setupBody")}
-                </Text>
-              </View>
-              <Button
-                label={tr("chooseDevice")}
-                icon={Bluetooth}
-                variant="primary"
-                size="lg"
-                onPress={() => nav.push({ name: "devices" })}
-              />
-            </Card>
-
-            <Card style={{ gap: 16, padding: 18 }}>
-              <Step index="1" title={tr("step1Title")} body={tr("step1Body")} />
-              <Step index="2" title={tr("step2Title")} body={tr("step2Body")} />
-              <Step index="3" title={tr("step3Title")} body={tr("step3Body")} />
-            </Card>
-          </If>
-
-          {/* Volume key guide */}
-          <Card style={{ gap: 14, padding: 18 }}>
-            <Text style={{ color: t("foreground"), fontSize: 14, fontWeight: "700", letterSpacing: 0.1 }}>
-              {tr("keyGuideTitle")}
-            </Text>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <View
+            <Card style={{ gap: 16 }}>
+              <Text
                 style={{
-                  flex: 1,
-                  backgroundColor: t("muted"),
-                  borderRadius: 16,
-                  padding: 14,
-                  gap: 8,
+                  color: t("foreground"),
+                  fontSize: 28,
+                  fontWeight: "800",
+                  letterSpacing: -0.7,
+                  lineHeight: 34,
                 }}
               >
-                <KeyCap label={tr("volumeUp")} />
-                <Text style={{ color: t("foreground"), fontSize: 18, fontWeight: "700", letterSpacing: -0.2 }}>
-                  {guide().upTitle}
-                </Text>
-                <Text style={{ color: t("muted-foreground"), fontSize: 11, fontFamily: "monospace" }}>
-                  {guide().upUsage}
-                </Text>
-              </View>
+                {tr("setupTitle")}
+              </Text>
               <View
                 style={{
-                  flex: 1,
-                  backgroundColor: t("muted"),
-                  borderRadius: 16,
-                  padding: 14,
-                  gap: 8,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  paddingVertical: 10,
                 }}
               >
-                <KeyCap label={tr("volumeDown")} />
-                <Text style={{ color: t("foreground"), fontSize: 18, fontWeight: "700", letterSpacing: -0.2 }}>
-                  {guide().downTitle}
-                </Text>
-                <Text style={{ color: t("muted-foreground"), fontSize: 11, fontFamily: "monospace" }}>
-                  {guide().downUsage}
-                </Text>
-              </View>
-            </View>
-            <Text style={{ color: t("muted-foreground"), fontSize: 12, lineHeight: 18 }}>
-              {tr("keyGuideHint")}
-            </Text>
-          </Card>
-
-          {/* Optional accessibility service hint, only while connected */}
-          <If
-            when={
-              snapshot().state === "connected" && !snapshot().service.accessibilityEnabled
-            }
-          >
-            <Card style={{ gap: 12, padding: 18 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 64,
+                    height: 64,
+                    borderRadius: 20,
+                    backgroundColor: t("accent"),
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon icon={Smartphone} size={30} tint={t("brand")} />
+                </View>
+                <View
+                  style={{
+                    width: 120,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingHorizontal: 8,
+                  }}
+                >
+                  <View style={{ flex: 1, height: 2, backgroundColor: t("border") }} />
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      backgroundColor: t("card"),
+                      borderWidth: 1,
+                      borderColor: t("border"),
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Icon icon={Bluetooth} size={16} tint={t("foreground")} />
+                  </View>
+                  <View style={{ flex: 1, height: 2, backgroundColor: t("border") }} />
+                </View>
+                <View
+                  style={{
+                    width: 64,
+                    height: 64,
                     borderRadius: 20,
                     backgroundColor: t("muted"),
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <Icon icon={Accessibility} tint={t("foreground")} size={20} />
+                  <Icon icon={Tablet} size={30} tint={t("foreground")} />
                 </View>
-                <Text
-                  style={{
-                    flex: 1,
-                    color: t("foreground"),
-                    fontSize: 15,
-                    fontWeight: "700",
-                  }}
-                >
-                  {tr("accessibilityHomeTitle")}
-                </Text>
               </View>
-              <Text style={{ color: t("muted-foreground"), fontSize: 13, lineHeight: 20 }}>
-                {tr("accessibilityHomeBody")}
+              <Button
+                label={tr("addDevice")}
+                icon={Plus}
+                variant="primary"
+                size="lg"
+                onPress={() => nav.push({ name: "devices" })}
+              />
+            </Card>
+          </If>
+
+          <Card style={{ gap: 12, padding: 18 }}>
+            <Text style={{ color: t("foreground"), fontSize: 14, fontWeight: "700", letterSpacing: 0.1 }}>
+              {tr("keyGuideTitle")}
+            </Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={keyTile()}>
+                <KeyCap label={tr("volumeUp")} />
+                <Text style={keyAction()}>{guide().upTitle}</Text>
+                <Text style={keyUsage()}>{guide().upUsage}</Text>
+              </View>
+              <View style={keyTile()}>
+                <KeyCap label={tr("volumeDown")} />
+                <Text style={keyAction()}>{guide().downTitle}</Text>
+                <Text style={keyUsage()}>{guide().downUsage}</Text>
+              </View>
+            </View>
+          </Card>
+
+          <If
+            when={
+              snapshot().state === "connected" && !snapshot().service.accessibilityEnabled
+            }
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                backgroundColor: t("card"),
+                borderWidth: 1,
+                borderColor: t("border"),
+                borderRadius: 18,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+              }}
+            >
+              <View
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 19,
+                  backgroundColor: t("muted"),
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Icon icon={Accessibility} tint={t("foreground")} size={19} />
+              </View>
+              <Text style={{ flex: 1, color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
+                {tr("accessibilityHomeTitle")}
               </Text>
               <Button
                 label={tr("accessibilityEnable")}
                 variant="secondary"
                 size="sm"
                 onPress={() => act("openAccessibilitySettings")}
-                style={{ alignSelf: "flex-start" }}
               />
-            </Card>
+            </View>
           </If>
 
-          {/* Developer mode diagnostics entry */}
           <If when={snapshot().settings.developerMode}>
             <View
               role="button"
@@ -666,8 +550,8 @@ export function HomeScreen() {
                 borderWidth: 1,
                 borderColor: t("border"),
                 borderRadius: 18,
-                paddingHorizontal: 16,
-                paddingVertical: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
               }}
             >
               <View
@@ -682,15 +566,10 @@ export function HomeScreen() {
               >
                 <Icon icon={Bug} tint={t("foreground")} size={18} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-                  {tr("diagnostics")}
-                </Text>
-                <Text style={{ color: t("muted-foreground"), fontSize: 12, marginTop: 2 }}>
-                  {tr("devModeOn")}
-                </Text>
-              </View>
-              <Icon icon={ChevronRight} tint={t("muted-foreground")} size={18} />
+              <Text style={{ flex: 1, color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
+                {tr("diagnostics")}
+              </Text>
+              <Icon icon={ChevronRight} size={18} tint={t("muted-foreground")} />
             </View>
           </If>
         </View>
@@ -699,30 +578,93 @@ export function HomeScreen() {
   );
 }
 
-function Step(props: { index: string; title: string; body: string }) {
-  return (
-    <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
-      <View
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 13,
-          backgroundColor: t("accent"),
-          alignItems: "center",
-          justifyContent: "center",
-          marginTop: 1,
-        }}
-      >
-        <Text style={{ color: t("brand"), fontSize: 12, fontWeight: "800" }}>{props.index}</Text>
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-          {props.title}
-        </Text>
-        <Text style={{ color: t("muted-foreground"), fontSize: 13, lineHeight: 19 }}>
-          {props.body}
-        </Text>
-      </View>
-    </View>
-  );
+function iconCircle() {
+  return {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: t("muted"),
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  };
+}
+
+function brandIconCircle() {
+  return {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: t("accent"),
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  };
+}
+
+function heroTitle() {
+  return {
+    color: t("foreground"),
+    fontSize: 24,
+    fontWeight: "800" as const,
+    letterSpacing: -0.5,
+  };
+}
+
+function hostTitle() {
+  return {
+    color: t("foreground"),
+    fontSize: 28,
+    fontWeight: "800" as const,
+    letterSpacing: -0.6,
+    numberOfLines: 2,
+  };
+}
+
+function monoAddress() {
+  return {
+    color: t("muted-foreground"),
+    fontSize: 11,
+    fontFamily: "monospace",
+    marginTop: 6,
+    letterSpacing: 0.3,
+  };
+}
+
+function errorCode() {
+  return {
+    color: t("muted-foreground"),
+    fontSize: 11,
+    fontFamily: "monospace",
+    backgroundColor: t("muted"),
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignSelf: "flex-start" as const,
+  };
+}
+
+function keyTile() {
+  return {
+    flex: 1,
+    backgroundColor: t("muted"),
+    borderRadius: 16,
+    padding: 14,
+    gap: 8,
+  };
+}
+
+function keyAction() {
+  return {
+    color: t("foreground"),
+    fontSize: 18,
+    fontWeight: "700" as const,
+    letterSpacing: -0.2,
+  };
+}
+
+function keyUsage() {
+  return {
+    color: t("muted-foreground"),
+    fontSize: 11,
+    fontFamily: "monospace",
+  };
 }

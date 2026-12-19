@@ -1,7 +1,14 @@
 import { signal } from "nsh";
 import { Bridge } from "volflip-native";
 
-import { defaultSnapshot, mergeSnapshot, type Host, type Snapshot } from "./types";
+import {
+  defaultDiscovery,
+  defaultSnapshot,
+  mergeSnapshot,
+  type DiscoverySnapshot,
+  type Host,
+  type Snapshot,
+} from "./types";
 
 export const loaded = signal(false);
 export const snapshot = signal<Snapshot>(defaultSnapshot);
@@ -69,7 +76,12 @@ export function disconnectNow() {
 export async function requestBluetoothAccess(): Promise<boolean> {
   let ok = false;
   try {
-    ok = await Bridge.requestPermission("bluetooth");
+    const sdk = snapshot().device.sdk;
+    if (sdk > 0 && sdk < 31) {
+      ok = await Bridge.requestPermission("bluetooth");
+    } else {
+      ok = await Bridge.requestNearby();
+    }
   } catch {
     ok = false;
   }
@@ -83,6 +95,22 @@ export async function requestBluetoothAccess(): Promise<boolean> {
     refreshSnapshot();
   }
   return ok;
+}
+
+export function fetchDiscovery(): DiscoverySnapshot {
+  try {
+    const reply = parseReply(Bridge.call("discovered", ""));
+    if (reply && reply.ok) {
+      return {
+        ...defaultDiscovery,
+        ...reply,
+        devices: Array.isArray(reply.devices) ? reply.devices : [],
+      };
+    }
+  } catch {
+    // Keep the last snapshot if the bridge is not ready yet.
+  }
+  return defaultDiscovery;
 }
 
 export function refreshHosts() {

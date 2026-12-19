@@ -21,6 +21,24 @@ export type Settings = {
   lastName: string;
 };
 
+export type DiscoveredDevice = {
+  address: string;
+  name: string;
+  rssi: number;
+  bondState: number;
+};
+
+export type DiscoverySnapshot = {
+  ok: boolean;
+  scanning: boolean;
+  discoverable: boolean;
+  pairing: boolean;
+  pairingAddress: string;
+  pairingName: string;
+  bondVersion: number;
+  devices: DiscoveredDevice[];
+};
+
 export type Snapshot = {
   ok: boolean;
   state: ConnectionState;
@@ -32,16 +50,21 @@ export type Snapshot = {
   settings: Settings;
   permissions: {
     bluetooth: "granted" | "missing";
+    scan: "granted" | "missing";
+    advertise: "granted" | "missing";
     notifications: "granted" | "missing";
   };
   bluetooth: {
     available: boolean;
     enabled: boolean;
+    discoverable: boolean;
+    scanning: boolean;
   };
   service: {
     running: boolean;
     profileRegistered: boolean;
     connected: boolean;
+    pairing: boolean;
     accessibilityEnabled: boolean;
   };
   lastAction: {
@@ -63,6 +86,17 @@ export type Snapshot = {
   logCount: number;
 };
 
+export const defaultDiscovery: DiscoverySnapshot = {
+  ok: true,
+  scanning: false,
+  discoverable: false,
+  pairing: false,
+  pairingAddress: "",
+  pairingName: "",
+  bondVersion: 0,
+  devices: [],
+};
+
 export const defaultSnapshot: Snapshot = {
   ok: true,
   state: "idle",
@@ -82,16 +116,21 @@ export const defaultSnapshot: Snapshot = {
   },
   permissions: {
     bluetooth: "missing",
+    scan: "missing",
+    advertise: "missing",
     notifications: "missing",
   },
   bluetooth: {
     available: true,
     enabled: false,
+    discoverable: false,
+    scanning: false,
   },
   service: {
     running: false,
     profileRegistered: false,
     connected: false,
+    pairing: false,
     accessibilityEnabled: false,
   },
   lastAction: {
@@ -106,8 +145,8 @@ export const defaultSnapshot: Snapshot = {
     sdk: 0,
   },
   app: {
-    version: "3.0.0",
-    build: 3,
+    version: "3.1.0",
+    build: 4,
   },
   locale: "zh",
   logCount: 0,

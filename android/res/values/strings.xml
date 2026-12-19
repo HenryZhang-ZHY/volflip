@@ -8,5 +8,6 @@
     <string name="notification_connecting">Connecting…</string>
     <string name="notification_connected">Connected to %1$s</string>
     <string name="notification_failed">Connection failed</string>
+    <string name="notification_pairing">Waiting for pairing…</string>
     <string name="notification_disconnect">Disconnect</string>
 </resources>

@@ -6,8 +6,8 @@ import { translator, type Translator } from "../i18n";
 import { nav } from "../nav";
 import { act, setSetting, snapshot } from "../store";
 import { PageHeader } from "../ui/header";
-import { ChevronRight, Icon } from "../ui/icons";
-import { Button, Card, Divider, Pill, SectionLabel, Toggle } from "../ui/kit";
+import { Bug, ChevronRight, Icon } from "../ui/icons";
+import { Button, Card, Divider, Dot, SectionLabel, Toggle } from "../ui/kit";
 import { t } from "../ui/theme";
 
 export function SettingsScreen() {
@@ -38,20 +38,8 @@ export function SettingsScreen() {
         <View style={{ padding: 20, paddingBottom: 44, gap: 8 }}>
           <SectionLabel>{tr("sectionKeys")}</SectionLabel>
           <Card padding={0}>
-            <View style={{ padding: 18 }}>
-              <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-                {tr("keyModeLabel")}
-              </Text>
-              <Text
-                style={{
-                  color: t("muted-foreground"),
-                  fontSize: 13,
-                  lineHeight: 19,
-                  marginTop: 4,
-                }}
-              >
-                {tr("keyModeDesc")}
-              </Text>
+            <View style={{ padding: 16 }}>
+              <Text style={rowTitle()}>{tr("keyModeLabel")}</Text>
               <View
                 style={{
                   flexDirection: "row",
@@ -59,7 +47,7 @@ export function SettingsScreen() {
                   borderRadius: 14,
                   padding: 3,
                   gap: 4,
-                  marginTop: 12,
+                  marginTop: 10,
                 }}
               >
                 <View
@@ -107,14 +95,12 @@ export function SettingsScreen() {
             <Divider />
             <SwitchRow
               title={tr("reverseLabel")}
-              desc={tr("reverseDesc")}
               checked={() => snapshot().settings.reverse}
               onChange={(value) => setSetting("reverse", value)}
             />
             <Divider />
             <SwitchRow
               title={tr("hapticsLabel")}
-              desc={tr("hapticsDesc")}
               checked={() => snapshot().settings.haptics}
               onChange={(value) => setSetting("haptics", value)}
             />
@@ -124,102 +110,79 @@ export function SettingsScreen() {
           <Card padding={0}>
             <SwitchRow
               title={tr("autoConnectLabel")}
-              desc={tr("autoConnectDesc")}
               checked={() => snapshot().settings.autoConnect}
               onChange={(value) => setSetting("autoConnect", value)}
             />
             <Divider />
-            <View style={{ padding: 18 }}>
-              <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-                {tr("rememberedLabel")}
-              </Text>
-              <If
-                when={snapshot().settings.lastAddress.length > 0}
-                else={
+            <View
+              style={{
+                padding: 16,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={{ color: t("muted-foreground"), fontSize: 12 }}>
+                  {tr("rememberedLabel")}
+                </Text>
+                <If
+                  when={snapshot().settings.lastAddress.length > 0}
+                  else={
+                    <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
+                      {tr("rememberedNone")}
+                    </Text>
+                  }
+                >
+                  <Text
+                    style={{
+                      color: t("foreground"),
+                      fontSize: 15,
+                      fontWeight: "600",
+                      numberOfLines: 1,
+                    }}
+                  >
+                    {snapshot().settings.lastName || tr("hostUnknown")}
+                  </Text>
                   <Text
                     style={{
                       color: t("muted-foreground"),
-                      fontSize: 13,
-                      marginTop: 4,
+                      fontSize: 11,
+                      fontFamily: "monospace",
                     }}
                   >
-                    {tr("rememberedNone")}
+                    {snapshot().settings.lastAddress}
                   </Text>
-                }
-              >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 10,
-                    marginTop: 8,
-                  }}
-                >
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text
-                      style={{
-                        color: t("foreground"),
-                        fontSize: 14,
-                        fontWeight: "600",
-                        numberOfLines: 1,
-                      }}
-                    >
-                      {snapshot().settings.lastName || tr("hostUnknown")}
-                    </Text>
-                    <Text
-                      style={{
-                        color: t("muted-foreground"),
-                        fontSize: 11,
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {snapshot().settings.lastAddress}
-                    </Text>
-                  </View>
-                  <Button
-                    label={tr("forget")}
-                    variant="danger"
-                    size="sm"
-                    onPress={() => setSetting("forgetHost", true)}
-                  />
-                </View>
+                </If>
+              </View>
+              <If when={snapshot().settings.lastAddress.length > 0}>
+                <Button
+                  label={tr("forget")}
+                  variant="danger"
+                  size="sm"
+                  onPress={() => setSetting("forgetHost", true)}
+                />
               </If>
             </View>
           </Card>
 
           <SectionLabel>{tr("sectionAccessibility")}</SectionLabel>
-          <Card padding={0}>
-            <View style={{ padding: 18, gap: 10 }}>
-              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-                    {tr("accessibilityLabel")}
-                  </Text>
-                  <Text
-                    style={{
-                      color: t("muted-foreground"),
-                      fontSize: 13,
-                      lineHeight: 19,
-                      marginTop: 4,
-                    }}
-                  >
-                    {tr("accessibilityDesc")}
-                  </Text>
-                </View>
-                <Button
-                  label={
-                    snapshot().service.accessibilityEnabled
-                      ? tr("accessibilityManage")
-                      : tr("accessibilityGo")
-                  }
-                  variant="secondary"
-                  size="sm"
-                  onPress={() => act("openAccessibilitySettings")}
-                />
-              </View>
+          <Card padding={16}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Text style={{ flex: 1, ...rowTitle() }}>{tr("accessibilityLabel")}</Text>
               <If when={snapshot().service.accessibilityEnabled}>
-                <Pill tone="success">{tr("accessibilityEnabled")}</Pill>
+                <Dot size={7} color={t("success")} />
               </If>
+              <Button
+                label={
+                  snapshot().service.accessibilityEnabled
+                    ? tr("accessibilityManage")
+                    : tr("accessibilityGo")
+                }
+                variant="secondary"
+                size="sm"
+                onPress={() => act("openAccessibilitySettings")}
+              />
             </View>
           </Card>
 
@@ -227,7 +190,6 @@ export function SettingsScreen() {
           <Card padding={0}>
             <SwitchRow
               title={tr("devModeLabel")}
-              desc={tr("devModeDesc")}
               checked={() => snapshot().settings.developerMode}
               onChange={(value) => setSetting("developerMode", value)}
             />
@@ -241,32 +203,32 @@ export function SettingsScreen() {
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 12,
-                  paddingHorizontal: 18,
-                  paddingVertical: 16,
+                  paddingHorizontal: 16,
+                  paddingVertical: 14,
                 }}
               >
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-                    {tr("openDiagnostics")}
-                  </Text>
-                  <Text
-                    style={{
-                      color: t("muted-foreground"),
-                      fontSize: 12,
-                      lineHeight: 17,
-                      marginTop: 3,
-                    }}
-                  >
-                    {tr("diagnosticsHint")}
-                  </Text>
+                <View
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: t("muted"),
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon icon={Bug} size={17} tint={t("foreground")} />
                 </View>
+                <Text style={{ flex: 1, color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
+                  {tr("openDiagnostics")}
+                </Text>
                 <Icon icon={ChevronRight} size={18} tint={t("muted-foreground")} />
               </View>
             </If>
           </Card>
 
           <SectionLabel>{tr("sectionAbout")}</SectionLabel>
-          <Card padding={18}>
+          <Card padding={16}>
             <Text style={{ color: t("foreground"), fontSize: 14, fontWeight: "600" }}>
               {tr("aboutLine", { version: snapshot().app.version })}
             </Text>
@@ -274,8 +236,7 @@ export function SettingsScreen() {
               style={{
                 color: t("muted-foreground"),
                 fontSize: 12,
-                lineHeight: 18,
-                marginTop: 6,
+                marginTop: 4,
               }}
             >
               {tr("privacyLine")}
@@ -287,9 +248,16 @@ export function SettingsScreen() {
   );
 }
 
+function rowTitle() {
+  return {
+    color: t("foreground"),
+    fontSize: 15,
+    fontWeight: "600" as const,
+  };
+}
+
 function SwitchRow(props: {
   title: string;
-  desc: string;
   checked: () => boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -299,25 +267,11 @@ function SwitchRow(props: {
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
-        paddingHorizontal: 18,
-        paddingVertical: 15,
+        paddingHorizontal: 16,
+        paddingVertical: 13,
       }}
     >
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: t("foreground"), fontSize: 15, fontWeight: "600" }}>
-          {props.title}
-        </Text>
-        <Text
-          style={{
-            color: t("muted-foreground"),
-            fontSize: 13,
-            lineHeight: 19,
-            marginTop: 3,
-          }}
-        >
-          {props.desc}
-        </Text>
-      </View>
+      <Text style={{ flex: 1, ...rowTitle() }}>{props.title}</Text>
       <Toggle checked={props.checked()} onChange={props.onChange} label={props.title} />
     </View>
   );

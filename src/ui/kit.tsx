@@ -256,23 +256,22 @@ export function KeyCap(props: { label: string }) {
 export function EmptyCard(props: {
   icon: IconNode;
   title: string;
-  body: string;
   children?: JSX.Element;
 }) {
   return (
-    <Card style={{ alignItems: "center", paddingVertical: 28, paddingHorizontal: 22 }}>
+    <Card style={{ alignItems: "center", paddingVertical: 26, paddingHorizontal: 22 }}>
       <View
         style={{
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          backgroundColor: t("muted"),
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: t("accent"),
           alignItems: "center",
           justifyContent: "center",
-          marginBottom: 16,
+          marginBottom: 14,
         }}
       >
-        <Icon icon={props.icon} size={26} tint={t("muted-foreground")} />
+        <Icon icon={props.icon} size={24} tint={t("brand")} />
       </View>
       <Text
         style={{
@@ -285,20 +284,69 @@ export function EmptyCard(props: {
       >
         {props.title}
       </Text>
-      <Text
-        style={{
-          color: t("muted-foreground"),
-          fontSize: 14,
-          lineHeight: 21,
-          textAlign: "center",
-          marginTop: 8,
-        }}
-      >
-        {props.body}
-      </Text>
       <If when={props.children}>
         <View style={{ marginTop: 20, alignSelf: "stretch", gap: 10 }}>{props.children}</View>
       </If>
     </Card>
+  );
+}
+
+export function ActionTile(props: {
+  icon: IconNode;
+  label: string;
+  onPress: () => void;
+  variant?: "brand" | "secondary";
+  disabled?: boolean;
+}) {
+  const brand = props.variant === "brand";
+  return (
+    <View
+      role="button"
+      accessibilityLabel={props.label}
+      disabled={props.disabled}
+      onPress={props.disabled ? undefined : props.onPress}
+      activeStyle={{ opacity: 0.72 }}
+      style={[
+        {
+          flex: 1,
+          height: 112,
+          borderRadius: 20,
+          padding: 14,
+          justifyContent: "space-between",
+          backgroundColor: brand ? t("brand") : t("card"),
+          borderWidth: 1,
+          borderColor: brand ? t("brand") : t("border"),
+        },
+        props.disabled ? { opacity: 0.42 } : null,
+      ]}
+    >
+      <View
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 19,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: brand ? "rgba(255,255,255,0.18)" : t("muted"),
+        }}
+      >
+        <Icon
+          icon={props.icon}
+          size={20}
+          tint={brand ? t("primary-foreground") : t("foreground")}
+        />
+      </View>
+      <Text
+        style={{
+          color: brand ? t("primary-foreground") : t("foreground"),
+          fontSize: 15,
+          fontWeight: "700",
+          letterSpacing: -0.1,
+          numberOfLines: 2,
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
   );
 }

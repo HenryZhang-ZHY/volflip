@@ -42,7 +42,7 @@ export function DiagnosticsScreen() {
 
   function testTurn(action: "previous" | "next") {
     const reply = act("testTurn", { action });
-    showNotice(reply.ok ? tr("noticeTestSent") : tr("diagTestNeedConnection"));
+    showNotice(reply.ok ? tr("noticeTestSent") : tr("noticeError"));
   }
 
   const errorValue = () => {
@@ -101,17 +101,23 @@ export function DiagnosticsScreen() {
                   ? tr("diagAvailable")
                   : tr("diagUnavailable");
                 const power = snap.bluetooth.enabled ? tr("diagOn") : tr("diagOff");
+                if (snap.bluetooth.discoverable) {
+                  return `${availability} · ${power} · ${tr("discoverableOn")}`;
+                }
                 return `${availability} · ${power}`;
               }}
             />
             <Divider />
             <InfoRow
               label={tr("diagPermission")}
-              value={() =>
-                snapshot().permissions.bluetooth === "granted"
-                  ? tr("diagGranted")
-                  : tr("diagMissing")
-              }
+              value={() => {
+                const permissions = snapshot().permissions;
+                const granted =
+                  permissions.bluetooth === "granted" &&
+                  permissions.scan === "granted" &&
+                  permissions.advertise === "granted";
+                return granted ? tr("diagGranted") : tr("diagMissing");
+              }}
             />
             <Divider />
             <InfoRow
@@ -126,7 +132,11 @@ export function DiagnosticsScreen() {
             <InfoRow
               label={tr("diagService")}
               value={() =>
-                snapshot().service.running ? tr("diagRunning") : tr("diagStopped")
+                snapshot().service.running
+                  ? snapshot().service.pairing
+                    ? `${tr("diagRunning")} · ${tr("pairingTitle")}`
+                    : tr("diagRunning")
+                  : tr("diagStopped")
               }
             />
             <Divider />
@@ -163,11 +173,6 @@ export function DiagnosticsScreen() {
 
           <SectionLabel>{tr("diagTest")}</SectionLabel>
           <Card padding={18} style={{ gap: 12 }}>
-            <Text style={{ color: t("muted-foreground"), fontSize: 13, lineHeight: 19 }}>
-              {snapshot().service.connected
-                ? tr("diagTestHint")
-                : tr("diagTestNeedConnection")}
-            </Text>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Button
                 label={tr("diagTestPrev")}
@@ -222,16 +227,6 @@ export function DiagnosticsScreen() {
               onPress={clearLogs}
             />
           </View>
-          <Text
-            style={{
-              color: t("muted-foreground"),
-              fontSize: 12,
-              lineHeight: 18,
-              marginLeft: 4,
-            }}
-          >
-            {tr("diagLogHint")}
-          </Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Button
               label={tr("diagCopy")}

@@ -38,6 +38,25 @@ export const Smartphone: IconNode = [
   ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2" }],
   ["path", { d: "M12 18h.01" }],
 ];
+export const Tablet: IconNode = [
+  ["rect", { width: "16", height: "20", x: "4", y: "2", rx: "2", ry: "2" }],
+  ["line", { x1: "12", x2: "12.01", y1: "18", y2: "18" }],
+];
+export const Search: IconNode = [
+  ["circle", { cx: "11", cy: "11", r: "8" }],
+  ["path", { d: "m21 21-4.3-4.3" }],
+];
+export const Radio: IconNode = [
+  ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9" }],
+  ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" }],
+  ["circle", { cx: "12", cy: "12", r: "2" }],
+  ["path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" }],
+  ["path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19" }],
+];
+export const Plus: IconNode = [
+  ["path", { d: "M5 12h14" }],
+  ["path", { d: "M12 5v14" }],
+];
 export const Accessibility: IconNode = [
   ["circle", { cx: "16", cy: "4", r: "1" }],
   ["path", { d: "m18 19 1-7-6 1" }],

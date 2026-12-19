@@ -33,6 +33,8 @@ import java.util.Set;
 public final class HidService extends Service {
     public static final String ACTION_CONNECT = "zone.shuzhi.volflip.action.CONNECT";
     public static final String ACTION_DISCONNECT = "zone.shuzhi.volflip.action.DISCONNECT";
+    public static final String ACTION_PAIRING = "zone.shuzhi.volflip.action.PAIRING";
+    public static final String ACTION_STOP_PAIRING = "zone.shuzhi.volflip.action.STOP_PAIRING";
     public static final String EXTRA_ADDRESS = "address";
     public static final String EXTRA_NAME = "name";
 
@@ -43,6 +45,9 @@ public final class HidService extends Service {
     private static final long[] RECONNECT_DELAYS = {1_000L, 2_000L, 4_000L, 6_000L, 10_000L, 15_000L};
 
     private static final byte[] REPORT_DESCRIPTOR = buildReportDescriptor();
+
+    /** The running service, so the bond receiver can hand it a newly paired host. */
+    public static volatile HidService active;
 
     private Handler mainHandler;
     private BluetoothManager bluetoothManager;
@@ -56,6 +61,7 @@ public final class HidService extends Service {
     private boolean manualDisconnect;
     private boolean destroying;
     private boolean foregroundStarted;
+    private boolean pairingMode;
     private int reconnectAttempts;
     private Runnable timeoutRunnable;
     private Runnable reconnectRunnable;
@@ -69,6 +75,7 @@ public final class HidService extends Service {
         mainHandler = new Handler(Looper.getMainLooper());
         bluetoothManager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         adapter = bluetoothManager == null ? null : bluetoothManager.getAdapter();
+        active = this;
         VolFlipSession.setServiceRunning(true);
         VolFlipSession.attachSender(mainHandler, this::sendReportNow);
         createNotificationChannel();
@@ -92,6 +99,10 @@ public final class HidService extends Service {
         } else if (ACTION_DISCONNECT.equals(action)) {
             Diagnostics.log("service", "disconnect action");
             handleDisconnect(true);
+        } else if (ACTION_PAIRING.equals(action)) {
+            handleStartPairing();
+        } else if (ACTION_STOP_PAIRING.equals(action)) {
+            handleStopPairing();
         } else {
             Diagnostics.log("service", "unknown action=" + action);
         }
@@ -118,6 +129,8 @@ public final class HidService extends Service {
             return;
         }
         manualDisconnect = false;
+        pairingMode = false;
+        VolFlipSession.setPairingMode(false);
         reconnectAttempts = 0;
         desiredAddress = address;
         desiredName = name == null ? "" : name;
@@ -194,8 +207,94 @@ public final class HidService extends Service {
         ensureProfileAndConnect();
     }
 
+    /** Queues a connect request from the bond broadcast on the service thread. */
+    public void connectFromBridge(String address, String name) {
+        if (mainHandler == null) return;
+        mainHandler.post(() -> handleConnect(address, name));
+    }
+
+    private void handleStartPairing() {
+        pairingMode = true;
+        VolFlipSession.setPairingMode(true);
+        if (VolFlipSession.isConnected()) {
+            Diagnostics.log("service", "already connected; leaving pairing wait");
+            pairingMode = false;
+            VolFlipSession.setPairingMode(false);
+            updateNotification();
+            return;
+        }
+        manualDisconnect = false;
+        reconnectAttempts = 0;
+        desiredAddress = null;
+        desiredName = null;
+        removeCallbacks();
+        VolFlipSession.clearDesiredHost();
+        VolFlipSession.setReady();
+        VolFlipSession.setPairingMode(true);
+        Diagnostics.log("service", "pairing mode requested");
+        if (!hasBluetoothPermission()) {
+            pairingMode = false;
+            VolFlipSession.setPairingMode(false);
+            VolFlipSession.setUnavailable(VolFlipSession.REASON_PERMISSION_REQUIRED);
+            Diagnostics.log("service", "missing BLUETOOTH_CONNECT permission");
+            updateNotification();
+            stopSelf();
+            return;
+        }
+        if (adapter == null) {
+            pairingMode = false;
+            VolFlipSession.setPairingMode(false);
+            VolFlipSession.setUnavailable(VolFlipSession.REASON_PROFILE_UNAVAILABLE);
+            Diagnostics.log("service", "no Bluetooth adapter");
+            updateNotification();
+            stopSelf();
+            return;
+        }
+        boolean enabled;
+        try {
+            enabled = adapter.isEnabled();
+        } catch (SecurityException e) {
+            pairingMode = false;
+            VolFlipSession.setPairingMode(false);
+            VolFlipSession.setUnavailable(VolFlipSession.REASON_PERMISSION_REQUIRED);
+            Diagnostics.log("service", "isEnabled denied: " + e);
+            updateNotification();
+            stopSelf();
+            return;
+        }
+        if (!enabled) {
+            pairingMode = false;
+            VolFlipSession.setPairingMode(false);
+            VolFlipSession.setUnavailable(VolFlipSession.REASON_BLUETOOTH_OFF);
+            Diagnostics.log("service", "Bluetooth is off");
+            updateNotification();
+            stopSelf();
+            return;
+        }
+        updateNotification();
+        ensureProfileAndConnect();
+    }
+
+    private void handleStopPairing() {
+        Diagnostics.log("service", "stop pairing requested");
+        pairingMode = false;
+        VolFlipSession.setPairingMode(false);
+        if (VolFlipSession.isConnected()
+                || VolFlipSession.STATE_CONNECTING.equals(VolFlipSession.state())) {
+            updateNotification();
+            return;
+        }
+        removeCallbacks();
+        desiredAddress = null;
+        desiredName = null;
+        VolFlipSession.clearDesiredHost();
+        VolFlipSession.setReady();
+        updateNotification();
+        stopSelf();
+    }
+
     private void ensureProfileAndConnect() {
-        if (manualDisconnect || desiredAddress == null) return;
+        if (manualDisconnect || (desiredAddress == null && !pairingMode)) return;
         if (!hasBluetoothPermission()) {
             onConnectFailed("permission_required");
             return;
@@ -216,6 +315,13 @@ public final class HidService extends Service {
             return;
         }
         if (registered && hid != null) {
+            if (desiredAddress == null) {
+                if (pairingMode) {
+                    Diagnostics.log("service", "HID profile ready; waiting for host to pair/connect");
+                    updateNotification();
+                }
+                return;
+            }
             connectNow();
             return;
         }
@@ -308,6 +414,11 @@ public final class HidService extends Service {
                             if (!VolFlipSession.isConnected()) {
                                 connectNow();
                             }
+                        } else if (pairingMode && !VolFlipSession.isConnected()) {
+                            Diagnostics.log("service", "HID registered; waiting for host to pair/connect");
+                            VolFlipSession.setReady();
+                            VolFlipSession.setPairingMode(true);
+                            updateNotification();
                         } else if (!VolFlipSession.isConnected()) {
                             VolFlipSession.setReady();
                             updateNotification();
@@ -325,6 +436,10 @@ public final class HidService extends Service {
                         }
                         onConnectFailed("profile_unregistered");
                     } else {
+                        if (pairingMode) {
+                            pairingMode = false;
+                            VolFlipSession.setPairingMode(false);
+                        }
                         VolFlipSession.setUnavailable(VolFlipSession.REASON_PROFILE_UNAVAILABLE);
                         updateNotification();
                     }
@@ -499,6 +614,8 @@ public final class HidService extends Service {
         desiredName = name;
         reconnectAttempts = 0;
         manualDisconnect = false;
+        pairingMode = false;
+        VolFlipSession.setPairingMode(false);
         VolFlipSession.setConnected(address, name);
         SettingsStore.rememberHost(this, address, name);
         Diagnostics.log("service", "connected host=" + address + " name=" + name);
@@ -595,6 +712,8 @@ public final class HidService extends Service {
     private void handleDisconnect(boolean userInitiated) {
         Diagnostics.log("service", "disconnect requested user=" + userInitiated);
         manualDisconnect = true;
+        pairingMode = false;
+        VolFlipSession.setPairingMode(false);
         removeCallbacks();
         ignoreDisconnectAddress = null;
         String address = hostDevice != null ? hostDevice.getAddress()
@@ -730,6 +849,8 @@ public final class HidService extends Service {
             text = String.format(template, name == null ? "Bluetooth device" : name);
         } else if (VolFlipSession.STATE_CONNECTING.equals(state)) {
             text = stringResText("notification_connecting", "Connecting…");
+        } else if (VolFlipSession.isPairingMode()) {
+            text = stringResText("notification_pairing", "Waiting for pairing…");
         } else if (VolFlipSession.STATE_FAILED.equals(state)) {
             text = stringResText("notification_failed", "Connection failed");
         } else {
@@ -786,6 +907,9 @@ public final class HidService extends Service {
         destroying = true;
         removeCallbacks();
         VolFlipSession.cancelKeyQueue();
+        if (active == this) active = null;
+        pairingMode = false;
+        VolFlipSession.setPairingMode(false);
         if (hid != null) {
             try {
                 if (registered) hid.unregisterApp();

@@ -43,6 +43,7 @@ public final class VolFlipSession {
     private static int attempt;
     private static boolean serviceRunning;
     private static boolean profileRegistered;
+    private static boolean pairingMode;
 
     private static long actionSeq;
     private static String lastAction;
@@ -66,6 +67,14 @@ public final class VolFlipSession {
 
     public static synchronized void setProfileRegistered(boolean registered) {
         profileRegistered = registered;
+    }
+
+    public static synchronized void setPairingMode(boolean pairing) {
+        pairingMode = pairing;
+    }
+
+    public static synchronized boolean isPairingMode() {
+        return pairingMode;
     }
 
     public static synchronized void setUnavailable(String nextReason) {

@@ -8,5 +8,6 @@
     <string name="notification_connecting">正在连接…</string>
     <string name="notification_connected">已连接到 %1$s</string>
     <string name="notification_failed">连接失败</string>
+    <string name="notification_pairing">等待配对…</string>
     <string name="notification_disconnect">断开连接</string>
 </resources>

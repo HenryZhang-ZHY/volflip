@@ -1,8 +1,8 @@
 {
   "name": "VolFlip",
   "id": "zone.shuzhi.volflip",
-  "version": "3.0.0",
-  "build": 3,
+  "version": "3.1.0",
+  "build": 4,
   "nsh": ">=0.8, <0.9",
   "icon": "icon.png",
   "appearance": "light",
@@ -36,13 +36,15 @@
       "BLUETOOTH",
       "BLUETOOTH_ADMIN",
       "BLUETOOTH_CONNECT",
+      "BLUETOOTH_ADVERTISE",
       "FOREGROUND_SERVICE",
       "FOREGROUND_SERVICE_CONNECTED_DEVICE",
       "POST_NOTIFICATIONS",
       "VIBRATE"
     ],
     "libraries": [
-      "android/libs/volflip-platform.jar"
+      "android/libs/volflip-platform.jar",
+      "android/libs/volflip-scan-permission.aar"
     ],
     "application": [
       "<provider android:name=\"zone.shuzhi.volflip.VolFlipInitProvider\" android:authorities=\"${applicationId}.volflip-init\" android:exported=\"false\" />",

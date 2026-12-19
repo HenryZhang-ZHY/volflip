@@ -3,6 +3,7 @@ target/
 ext/volflip-native/target/
 android/classes/
 android/libs/*.jar
+android/libs/*.aar
 .DS_Store
 *.iml
 .idea/

@@ -46,6 +46,23 @@ impl Bridge {
             false
         }
     }
+
+    /// Asks for the Nearby devices permission group (connect, scan and advertise).
+    pub async fn request_nearby() -> bool {
+        #[cfg(target_os = "android")]
+        {
+            android::request_permissions(&[
+                "android.permission.BLUETOOTH_CONNECT",
+                "android.permission.BLUETOOTH_SCAN",
+                "android.permission.BLUETOOTH_ADVERTISE",
+            ])
+            .await
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            false
+        }
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -104,18 +121,38 @@ mod android {
     pub async fn request_permission(kind: &str) -> bool {
         let name = match kind {
             "notifications" => "android.permission.POST_NOTIFICATIONS",
+            "scan" => "android.permission.BLUETOOTH_SCAN",
+            "advertise" => "android.permission.BLUETOOTH_ADVERTISE",
             _ => "android.permission.BLUETOOTH_CONNECT",
         };
-        match permissions::state(name) {
-            Ok(Permission::Granted) => true,
-            Ok(Permission::Undeclared) => false,
-            _ => match permissions::request(&[name]).await {
-                Ok(answers) => answers.first() == Some(&Permission::Granted),
-                Err(error) => {
-                    eprintln!("volflip permission request failed: {error}");
-                    false
-                }
-            },
+        request_permissions(&[name]).await
+    }
+
+    pub async fn request_permissions(names: &[&str]) -> bool {
+        let states = match permissions::states(names) {
+            Ok(states) => states,
+            Err(error) => {
+                eprintln!("volflip permission state failed: {error}");
+                return false;
+            }
+        };
+        let mut pending = Vec::new();
+        for (name, state) in names.iter().zip(states.iter()) {
+            match state {
+                Permission::Granted => {}
+                Permission::Undeclared => return false,
+                _ => pending.push(*name),
+            }
+        }
+        if pending.is_empty() {
+            return true;
+        }
+        match permissions::request(&pending).await {
+            Ok(answers) => answers.iter().all(|state| *state == Permission::Granted),
+            Err(error) => {
+                eprintln!("volflip permission request failed: {error}");
+                false
+            }
         }
     }
 }
